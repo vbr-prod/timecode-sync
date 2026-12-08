@@ -1,0 +1,9 @@
+Timecode Sync pour Windows
+
+Timecode Sync est une application indépendante. Le support de l’application est assuré par son projet sur github.com/vbr-prod/timecode-sync.
+
+Le module de connexion utilise le Camera Remote SDK de Sony pour piloter une caméra Sony. Sony indique dans le contrat de ce SDK que l’utilisation ou le contrôle d’un appareil au moyen de l’application le place hors de la garantie constructeur spécifiée par Sony pour cet appareil.
+
+En acceptant, vous reconnaissez cette condition et acceptez d’utiliser le module pour piloter la caméra dans le cadre de son usage normal.
+
+Contrat du SDK et notices des composants tiers disponibles dans le dossier Notices de l’installation.

@@ -2,7 +2,11 @@
 
 Assistant macOS en français pour caler, une par une, des Sony FX30 sur l’heure locale du même Mac. Trois étapes pour brancher la caméra, choisir le mode USB et synchroniser le timecode. La dernière étape permet aussi de vérifier visuellement le compteur. L’accès USB commence au clic.
 
-## Installation
+## Windows
+
+La première version Windows x64 dispose de son propre [installateur et guide de construction](windows/README.md).
+
+## Installation macOS
 
 Téléchargez le ZIP macOS depuis les [versions publiées](https://github.com/vbr-prod/timecode-sync/releases/latest), décompressez-le et placez l’application dans Applications. La version 0.5.2 est signée localement et sans notarisation Apple. Les archives de mise à jour sont signées avec la clé Sparkle du projet.
 
