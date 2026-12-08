@@ -8,24 +8,16 @@ struct HomeView: View {
         switch screen {
         case .home:
             VStack(alignment: .leading, spacing: 12) {
-                Text("TC Sync").font(.largeTitle.bold())
-                row("Sync TC", "Régler la FX30 à l’heure du Mac", "arrow.triangle.2.circlepath", .sync)
-                row("Lecture TC", "Comparer le TC de la FX30 à l’heure locale du Mac", "clock", .clock)
+                Text("Timecode Sync").font(.largeTitle.bold())
+                row("Synchroniser le timecode", "Caler le timecode de la caméra sur l’heure du Mac", "arrow.triangle.2.circlepath", .sync)
+                row("Comparer les timecodes", "Comparer visuellement le compteur de la FX30 avec celui du Mac", "clock", .clock)
                 Divider()
-                row("Afficher le TC sur la caméra", "Retrouver le réglage d’affichage de la FX30", "camera.viewfinder", .verify)
-                row("Afficher la durée du rush", "Voir le temps écoulé depuis le début de la prise", "timer", .duration)
+                row("Afficher le timecode sur la FX30", "Retrouver le réglage d’affichage de la FX30", "camera.viewfinder", .verify)
+                row("Afficher la durée de la prise", "Voir le temps écoulé depuis le début de la prise", "timer", .duration)
             }.padding(30).frame(width: 620, height: 430)
         case .sync: Wizard { screen = .home }
         case .clock: MacTimecodeView { screen = .home }
-        case .verify:
-            VStack(alignment: .leading, spacing: 16) {
-                Button("Accueil") { screen = .home }
-                Spacer()
-                CameraTCPath()
-                Text("Revenez à l’écran de prise de vue pour voir le compteur. Pour retrouver la durée du rush, choisissez Durée à la dernière étape.")
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }.padding(24).frame(width: 620, height: 430)
+        case .verify: VisualGuide(choice: .timecode) { screen = .home }
         case .duration: VisualGuide(choice: .duration) { screen = .home }
         }
     }
@@ -58,9 +50,9 @@ private struct CameraTCPath: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Label("Afficher le TC sur la FX30", systemImage: "camera.viewfinder").font(.headline)
+                Label("Afficher le timecode sur la FX30", systemImage: "camera.viewfinder").font(.headline)
                 Spacer()
-                Button { showingTutorial = true } label: { Label("Tuto visuel", systemImage: "photo.on.rectangle") }
+                Button { showingTutorial = true } label: { Label("Guide illustré", systemImage: "photo.on.rectangle") }
             }
             .sheet(isPresented: $showingTutorial) {
                 VisualGuide(choice: .timecode) { showingTutorial = false }
@@ -83,6 +75,7 @@ private struct CameraTCPath: View {
 }
 
 struct MacTimecodeView: View {
+    var closeTitle = "Accueil"
     let home: () -> Void
     static let fps = 25
 
@@ -94,9 +87,9 @@ struct MacTimecodeView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            HStack { Button("Accueil", action: home); Spacer() }
+            HStack { Button(closeTitle, action: home); Spacer() }
             Spacer()
-            Text("Lecture TC").font(.title.bold())
+            Text("Timecode du Mac").font(.title.bold())
             TimelineView(.periodic(from: Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970)), by: 1.0 / Double(Self.fps))) { _ in
                 Text(Self.timecode(at: Date()))
                     .font(.system(size: 66, weight: .medium, design: .monospaced))

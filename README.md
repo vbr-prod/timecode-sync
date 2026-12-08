@@ -1,23 +1,27 @@
-# TC Sync
+# Timecode Sync
 
-Assistant macOS en français pour caler, une par une, des Sony FX30 sur l’heure locale du même Mac. Trois étapes, une navigation par flèches et un bouton **Skip** pour accéder directement à la synchro. L’accès USB commence au clic.
+Assistant macOS en français pour caler, une par une, des Sony FX30 sur l’heure locale du même Mac. Trois étapes pour brancher la caméra, choisir le mode USB et synchroniser le timecode. La dernière étape permet aussi de vérifier visuellement le compteur. L’accès USB commence au clic.
+
+## Installation
+
+Téléchargez le ZIP macOS depuis les [versions publiées](https://github.com/vbr-prod/timecode-sync/releases/latest), décompressez-le et placez l’application dans Applications. La version 0.5.1 est signée localement et sans notarisation Apple. Les archives de mise à jour sont signées avec la clé Sparkle du projet.
 
 ## Accueil
 
-**Sync TC** ouvre l’assistant de synchronisation. **Lecture TC** affiche en direct l’heure locale du Mac au format HH:MM:SS:FF à 25 images/s pour la comparaison visuelle, même sans caméra branchée. **Afficher le TC sur la caméra** indique le chemin du menu de la FX30. **Afficher la durée du rush** guide le choix de **Durée** dans les options d’affichage.
+**Synchroniser le timecode** ouvre l’assistant de synchronisation. **Comparer les timecodes** affiche en direct l’heure locale du Mac au format HH:MM:SS:FF à 25 images/s pour la comparaison visuelle, même sans caméra branchée. **Afficher le timecode sur la FX30** indique le chemin du menu de la FX30. **Afficher la durée de la prise** guide le choix de **Durée** dans les options d’affichage.
 
-Le bouton **Tuto visuel** à droite du chemin de menu ouvre les étapes illustrées. Les flèches permettent de parcourir les captures des menus français de la FX30. **Agrandir l’écran** affiche les libellés en plus grand. Les images sont intégrées à l’application pour une consultation hors ligne.
+Le bouton **Guide illustré** à droite du chemin de menu ouvre les étapes illustrées. Les flèches permettent de parcourir les captures des menus français de la FX30. Les images sont intégrées à l’application pour une consultation hors ligne.
 
 Photo du boîtier fournie en référence via [Best Buy](https://multimedia.bbycastatic.ca/multimedia/products/1500x1500/193/19323/19323764_1.jpg). Captures de menus réalisées sur la FX30 du projet.
 
 ## Synchronisation
 
 1. Brancher la FX30 sur le Mac avec un câble USB de données. Le boîtier doit accepter les connexions **Pdv à distance**. Si macOS affiche une demande d’accès à l’accessoire, cliquer sur **Autoriser**.
-2. Cliquer sur **Synchroniser le TC**. Le logiciel applique les trois réglages nécessaires (affichage **Durée**, **Preset**, **Free Run**), vérifie leurs valeurs puis cale le compteur sur l’heure locale du Mac.
+2. Cliquer sur **Synchroniser le timecode**. Le logiciel applique les trois réglages nécessaires (affichage **Durée**, **Preset**, **Free Run**), vérifie leurs valeurs puis cale le compteur sur l’heure locale du Mac.
 3. Attendre la confirmation de la relecture. Le bouton **Vérifier l’accès USB** reste disponible pour un diagnostic en lecture seule.
 
 
-Chaque caméra continue ensuite sur sa propre horloge. La relecture porte sur le preset. Pour mesurer le décalage entre les images des caméras, enregistrer un clap visible par les deux et comparer les TC des images de contact. Pour une prise longue, répéter le contrôle à la fin.
+Chaque caméra continue ensuite sur sa propre horloge. La relecture porte sur le preset. Pour mesurer le décalage entre les images des caméras, enregistrer un clap visible par les deux et comparer les timecodes des images de contact. Pour une prise longue, répéter le contrôle à la fin.
 
 Les menus sont documentés dans le [guide Sony TC/UB](https://helpguide.sony.net/ilc/2220/v1/fr/contents/TP1000877570.html) et le [guide de connexion USB](https://helpguide.sony.net/ilc/2220/v1/fr/contents/TP1000844284.html).
 
@@ -25,7 +29,7 @@ Les menus sont documentés dans le [guide Sony TC/UB](https://helpguide.sony.net
 
 macOS 13 ou ultérieur. Utiliser Xcode avec le SDK macOS et le Camera Remote SDK Sony pour macOS. Le module et l’interface sont compilés pour Apple Silicon et Intel. Les bibliothèques Sony doivent contenir les deux architectures.
 
-Dans le projet de travail de Valentin, lancer `./scripts/build.sh`. Dans un clone indépendant, préciser les trois chemins suivants. Le dossier des bibliothèques doit contenir libCr_Core.dylib et le sous-dossier CrAdapter avec le pilote USB Sony et libusb.
+Si les dépendances Sony sont déjà disponibles à côté du projet, lancer `./scripts/build.sh`. Dans un clone indépendant, préciser les trois chemins suivants. Le dossier des bibliothèques doit contenir libCr_Core.dylib et le sous-dossier CrAdapter avec le pilote USB Sony et libusb.
 
 ```sh
 SONY_HEADERS="/chemin/CRSDK" \
@@ -38,14 +42,22 @@ Le dossier dist contient l’application, son ZIP et son empreinte SHA-256. L’
 
 ## Distribution aux équipes par GitHub Releases
 
-Pour une version distribuée, compiler avec le nom du dépôt cible, la version, une identité Apple Developer ID Application et un profil de notarisation déjà configurés sur le Mac de publication.
+Les versions publiques mémorisent le dépôt GitHub à la compilation. Sparkle vérifie les mises à jour environ une fois par jour lorsque l’application est ouverte. Le menu **Timecode Sync → Rechercher une mise à jour…** permet aussi un contrôle immédiat. Sparkle vérifie la signature de l’archive et propose son installation avec redémarrage. La synchronisation caméra fonctionne hors ligne.
+
+### Première distribution
+
+Relier le projet au dépôt GitHub public via le remote Git **origin**. Le script détecte les remotes GitHub HTTPS et SSH. Une version locale construite avant ce raccordement indique « Version locale » dans le menu. Installer une fois la première version publique pour activer le suivi du dépôt.
+
+### Préparer une nouvelle version
+
+Sur le Mac de publication, depuis ce projet, lancer par exemple :
 
 ```sh
-GITHUB_REPOSITORY="organisation/depot" VERSION="0.3.0" \
-SIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="profil-notarisation" \
-./scripts/build.sh
+./scripts/prepare-release.sh 0.5.1
 ```
 
-Après validation sur caméra, créer une release GitHub portant le tag correspondant (par exemple v0.3.0). Joindre le ZIP et le fichier .sha256 de dist. Les équipes téléchargent le ZIP, le décompressent et placent TC Sync dans Applications. Pour une mise à jour, la commande **TC Sync → Télécharger la dernière version…** ouvre la dernière release du dépôt renseigné à la compilation. Quitter l’ancienne application et la remplacer par la nouvelle.
+Le script construit et contrôle l’application universelle, signe la mise à jour et prépare trois pièces jointes dans `dist/v0.5.1/`. Créer une release GitHub **v0.5.1**, joindre **appcast.xml**, le **ZIP** et son **.sha256**, puis la publier comme dernière version stable. Incrémenter le numéro à chaque publication. La commande de préparation ne publie rien.
+
+Le flux est une pièce jointe accessible via `releases/latest/download/appcast.xml`. Chaque archive conserve un lien vers son tag précis. GitHub Releases héberge les deux. La distribution utilise Sparkle 2.10.1, téléchargé et contrôlé à la première compilation. La clé de signature des mises à jour est conservée dans le trousseau du Mac de publication (compte Sparkle `fr.tcsync.mac`), la clé publique dans `Resources/update-public-key.txt`. Conserver cette identité lors d’un changement de Mac. Pour la distribution macOS avec Developer ID et notarisation, définir aussi `SIGN_IDENTITY` et `NOTARY_PROFILE` lors de la préparation.
 
 Les sources du projet et le script de compilation peuvent être versionnés séparément du SDK. Les bibliothèques restent soumises aux conditions de distribution de Sony et des composants tiers. Les notices fournies à la compilation sont embarquées dans l’application.

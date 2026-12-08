@@ -10,7 +10,6 @@ struct VisualGuide: View {
     let choice: DisplayChoice
     let close: () -> Void
     @State private var page = 0
-    @State private var enlarged = false
 
     private var steps: [(title: String, instruction: String, image: String?)] {
         [
@@ -20,7 +19,7 @@ struct VisualGuide: View {
             ("Ouvrir Régl. d’aff. TC/UB", "Sélectionnez cette ligne et appuyez au centre de la molette.", "tcub"),
             ("Choisir " + choice.rawValue, choice == .timecode
                 ? "Validez TC, puis revenez en prise de vue pour comparer le compteur à l’horloge du Mac."
-                : "Validez Durée, puis revenez en prise de vue pour voir le temps écoulé pendant le rush.",
+                : "Validez Durée, puis revenez en prise de vue pour voir le temps écoulé pendant la prise.",
              choice == .timecode ? "tc" : "duration")
         ]
     }
@@ -29,19 +28,14 @@ struct VisualGuide: View {
         let step = steps[page]
         VStack(spacing: 10) {
             HStack {
-                Text(choice == .timecode ? "Afficher le TC sur la FX30" : "Afficher la durée du rush").font(.headline)
+                Text(choice == .timecode ? "Afficher le timecode sur la FX30" : "Afficher la durée de la prise").font(.headline)
                 Spacer()
                 Text("Étape \(page + 1) sur \(steps.count)").foregroundStyle(.secondary)
             }
             HStack(spacing: 5) {
                 arrow("chevron.left", "Étape précédente", enabled: page > 0) { page -= 1 }
-                Group {
-                    if enlarged, let name = step.image {
-                        TutorialImage(name: name, ext: "png").scaledToFit().padding(4)
-                    } else {
-                        CameraIllustration(screen: step.image)
-                    }
-                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                CameraIllustration(screen: step.image, highlightMenu: step.image == nil)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 arrow("chevron.right", "Étape suivante", enabled: page + 1 < steps.count) { page += 1 }
             }
             VStack(spacing: 7) {
@@ -50,27 +44,24 @@ struct VisualGuide: View {
             }.padding(.horizontal, 16).frame(maxWidth: .infinity).frame(height: 76)
                 .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
             HStack {
-                if step.image != nil {
-                    Button(enlarged ? "Voir le boîtier" : "Agrandir l’écran") { enlarged.toggle() }
-                }
                 Spacer()
                 ProgressView(value: Double(page + 1), total: Double(steps.count)).frame(width: 68)
                 Spacer()
-                Button(page == steps.count - 1 ? "Terminer" : "Skip", action: close)
+                Button(page == steps.count - 1 ? "Terminer" : "Fermer", action: close)
             }.frame(height: 28)
         }.padding(20).frame(width: 620, height: 430)
     }
 
     private func arrow(_ icon: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 24)).frame(width: 34, height: 48)
+            Image(systemName: icon).font(.system(size: 24)).frame(width: 64).frame(maxHeight: .infinity).contentShape(Rectangle())
         }.buttonStyle(.plain).foregroundStyle(Color.accentColor)
             .help(label).accessibilityLabel(label).disabled(!enabled).opacity(enabled ? 1 : 0)
             .accessibilityHidden(!enabled)
     }
 }
 
-private struct TutorialImage: View {
+struct TutorialImage: View {
     let name: String
     let ext: String
     var body: some View {
@@ -81,8 +72,10 @@ private struct TutorialImage: View {
     }
 }
 
-private struct CameraIllustration: View {
+struct CameraIllustration: View {
     let screen: String?
+    var screenExtension = "png"
+    var highlightMenu = false
     var body: some View {
         GeometryReader { geo in
             // Coordinates measured on the square, front-on reference photo at 650 px.
@@ -93,10 +86,10 @@ private struct CameraIllustration: View {
                     .frame(width: 650 * scale, height: 650 * scale)
                     .offset(y: -123 * scale)
                 if let screen {
-                    TutorialImage(name: screen, ext: "png")
+                    TutorialImage(name: screen, ext: screenExtension)
                         .frame(width: 294 * scale, height: 222 * scale)
                         .offset(x: 100 * scale, y: 126 * scale)
-                } else {
+                } else if highlightMenu {
                     Capsule().strokeBorder(.blue, lineWidth: 3 * scale)
                         .frame(width: 67 * scale, height: 35 * scale)
                         .offset(x: 326 * scale, y: 51 * scale)

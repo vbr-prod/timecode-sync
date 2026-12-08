@@ -121,13 +121,13 @@ static std::string syncCamera(bool checkOnly) {
         return "TC_ACCESS_OK";
     }
     if (session.read(CrDeviceProperty_RecordingState).GetCurrentValue() != CrMovie_Recording_State_Not_Recording)
-        throw std::runtime_error("La caméra est occupée. Relancez la synchro après la prise.");
+        throw std::runtime_error("La caméra est occupée. Relancez la synchronisation après la prise.");
     ensureSetting(session, CrDeviceProperty_TimeCodeMake, CrTimeCodeMake_Preset, "Preset");
     ensureSetting(session, CrDeviceProperty_TimeCodeRun, CrTimeCodeRun_FreeRun, "Free Run");
     ensureSetting(session, CrDeviceProperty_TCUBDisplaySetting, CrTCUBDisplaySetting_Duration, "Durée");
     auto preset = session.read(CrDeviceProperty_TimeCodePreset);
     if (!preset.IsSetEnableCurrentValue())
-        throw std::runtime_error("Le TC est verrouillé. Arrêtez l’enregistrement et revenez à l’écran de prise de vue.");
+        throw std::runtime_error("Le timecode est verrouillé. Arrêtez l’enregistrement et revenez à l’écran de prise de vue.");
     using namespace std::chrono;
     auto target=floor<seconds>(system_clock::now())+2s;
     auto stamp=system_clock::to_time_t(target);
@@ -139,10 +139,10 @@ static std::string syncCamera(bool checkOnly) {
     preset.SetCurrentValue(value);
     std::this_thread::sleep_until(target);
     if (SetDeviceProperty(session.handle,&preset))
-        throw std::runtime_error("La FX30 n’a pas confirmé l’écriture du TC. Vérifiez ses réglages et réessayez.");
+        throw std::runtime_error("La FX30 n’a pas confirmé l’écriture du timecode. Vérifiez ses réglages et réessayez.");
     std::this_thread::sleep_for(450ms);
     if (session.read(CrDeviceProperty_TimeCodePreset).GetCurrentValue()!=value)
-        throw std::runtime_error("Le TC relu diffère de la valeur envoyée. Recommencez la synchro.");
+        throw std::runtime_error("Le timecode relu diffère de la valeur envoyée. Recommencez la synchronisation.");
     char result[24];
     std::snprintf(result,sizeof(result),"%02d:%02d:%02d:00",local.tm_hour,local.tm_min,local.tm_sec);
     return result;

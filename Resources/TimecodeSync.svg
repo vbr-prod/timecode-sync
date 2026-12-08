@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+  <title>Timecode Sync</title>
+  <defs>
+    <linearGradient id="tile" x2="0.35" y2="1">
+      <stop stop-color="#214469"/>
+      <stop offset="1" stop-color="#111F34"/>
+    </linearGradient>
+  </defs>
+  <rect x="7" y="7" width="114" height="114" rx="26" fill="url(#tile)"/>
+  <g fill="none" stroke="#B8F4EB" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 58c0-14 10-23 24-23h30m-9-9 10 9-10 9"/>
+    <path d="M96 70c0 14-10 23-24 23H42m9 9-10-9 10-9"/>
+  </g>
+</svg>

@@ -4,11 +4,13 @@ cd "$(dirname "$0")/.."
 headers=${SONY_HEADERS:-../work/sony-sdk/simpleCli/app/CRSDK}
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-version=${VERSION:-0.3.0}
+version=${VERSION:-0.5.1}
 (cd dist && shasum -c "TC-Sync-$version-macOS.zip.sha256")
 ditto -x -k "dist/TC-Sync-$version-macOS.zip" "$stage"
 app="$stage/TC Sync.app"
-for asset in FX30.jpg setup.png display.png tcub.png tc.png duration.png; do
+test -s "$app/Contents/Frameworks/Sparkle.framework/Sparkle"
+test -s "$app/Contents/Resources/AppIcon.icns"
+for asset in FX30.jpg setup.png display.png tcub.png tc.png duration.png usb.pdf; do
     test -s "$app/Contents/Resources/Tutorial/$asset"
 done
 codesign --verify --deep --strict "$app"
