@@ -3,6 +3,8 @@
 #include "IDeviceCallback.h"
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
+#include "MonitorTime.hpp"
+#include <vector>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -148,14 +150,52 @@ static std::string syncCamera(bool checkOnly) {
     return result;
 }
 
+// Monitoring metadata uses BCD, unlike the binary fields of TimeCodePreset.
+static std::string readRunningTC() {
+    Session session;
+    session.connect(usbSerial());
+    CrImageInfo info;
+    if (GetLiveViewImageInfo(session.handle, &info) || !info.GetBufferSize() ||
+        info.GetBufferSize() > 32 * 1024 * 1024)
+        throw std::runtime_error("Le flux USB est indisponible. Utilisez la vérification sur la caméra.");
+    std::vector<CrInt8u> buffer(info.GetBufferSize());
+    CrImageDataBlock image;
+    image.SetData(buffer.data());
+    image.SetSize(buffer.size());
+    std::optional<int> previous;
+    auto last = std::chrono::steady_clock::now();
+    for (int i = 0; i < 32; ++i) {
+        if (!GetLiveViewImage(session.handle, &image) && image.GetImageSize()) {
+            auto now = std::chrono::system_clock::now();
+            auto sampled = std::chrono::steady_clock::now();
+            auto tc = MonitorTime::decode(image.GetTimeCode());
+            if (tc && previous && (tc->seconds() - *previous + 86400) % 86400 == 1 &&
+                sampled - last < 600ms) {
+                auto instant = std::chrono::system_clock::to_time_t(std::chrono::floor<std::chrono::seconds>(now));
+                std::tm mac{};
+                localtime_r(&instant, &mac);
+                char result[80];
+                std::snprintf(result, sizeof(result), "%02d:%02d:%02d:%02d %02d:%02d:%02d",
+                              tc->hour,tc->minute,tc->second,tc->frame,mac.tm_hour,mac.tm_min,mac.tm_sec);
+                return result;
+            }
+            if (tc) { previous = tc->seconds(); last = sampled; }
+            else previous.reset();
+        }
+        std::this_thread::sleep_for(100ms);
+    }
+    throw std::runtime_error("La FX30 ne transmet pas de timecode défilant sur USB. Utilisez la comparaison visuelle ci-dessous.");
+}
+
 int main(int argc, char** argv) {
     bool checkOnly = argc == 2 && std::string(argv[1]) == "--check-access";
-    if (!checkOnly && (argc != 2 || std::string(argv[1]) != "--sync")) return 2;
+    bool reading = argc == 2 && std::string(argv[1]) == "--read-tc";
+    if (!reading && !checkOnly && (argc != 2 || std::string(argv[1]) != "--sync")) return 2;
     // Sony USB callbacks require a running macOS main loop.
-    auto job=std::async(std::launch::async,syncCamera,checkOnly);
+    auto job=std::async(std::launch::async,[=]{ return reading ? readRunningTC() : syncCamera(checkOnly); });
     while (job.wait_for(2ms)!=std::future_status::ready)
         CFRunLoopRunInMode(kCFRunLoopDefaultMode,0.04,true);
-    try { auto tc=job.get(); std::printf("%s%s\n",checkOnly ? "" : "TC_OK ",tc.c_str()); return 0; }
+    try { auto tc=job.get(); std::printf("%s%s\n",reading ? "TC_READ " : (checkOnly ? "" : "TC_OK "),tc.c_str()); return 0; }
     catch (const ConnectionBusy& e) { std::fprintf(stderr,"TC_ERROR %s\n",e.what()); return 75; }
     catch (const std::exception& e) { std::fprintf(stderr,"TC_ERROR %s\n",e.what()); return 1; }
 }

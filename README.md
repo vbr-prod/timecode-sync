@@ -2,7 +2,13 @@
 
 Assistant macOS en français pour caler, une par une, des Sony FX30 sur l’heure locale du même Mac. Trois étapes, une navigation par flèches et un bouton **Skip** pour accéder directement à la synchro. L’accès USB commence au clic.
 
-## Utilisation
+## Accueil
+
+**Sync TC** conserve l’assistant de synchronisation. **Lecture TC** prélève deux secondes consécutives du compteur de monitoring Sony et affiche l’heure du Mac à réception ainsi que l’écart estimé. La fonction laisse l’enregistrement et les réglages du boîtier intacts. Le SDK documente un compteur de monitoring qui évolue pendant l’enregistrement. Si les images USB ne contiennent aucun TC défilant, la mesure est indisponible.
+
+**Vérifier le TC sur la caméra** guide l’affichage du TC, propose une horloge locale avec mesure visuelle au clic et explique le retour à l’affichage Durée. **Activer Free Run** détaille les menus du boîtier. Ces deux guides fonctionnent hors connexion.
+
+## Synchronisation
 
 1. Brancher la FX30 sur le Mac avec un câble USB de données. Le boîtier doit accepter les connexions **Pdv à distance**. Si macOS affiche une demande d’accès à l’accessoire, cliquer sur **Autoriser**.
 2. Cliquer sur **Synchroniser le TC**. Le logiciel applique les trois réglages nécessaires (affichage **Durée**, **Preset**, **Free Run**), vérifie leurs valeurs puis cale le compteur sur l’heure locale du Mac.
@@ -33,11 +39,11 @@ Le dossier dist contient l’application, son ZIP et son empreinte SHA-256. L’
 Pour une version distribuée, compiler avec le nom du dépôt cible, la version, une identité Apple Developer ID Application et un profil de notarisation déjà configurés sur le Mac de publication.
 
 ```sh
-GITHUB_REPOSITORY="organisation/depot" VERSION="0.1.2" \
+GITHUB_REPOSITORY="organisation/depot" VERSION="0.2.0" \
 SIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="profil-notarisation" \
 ./scripts/build.sh
 ```
 
-Après validation sur caméra, créer une release GitHub portant le tag correspondant (par exemple v0.1.2). Joindre le ZIP et le fichier .sha256 de dist. Les équipes téléchargent le ZIP, le décompressent et placent TC Sync dans Applications. Pour une mise à jour, la commande **TC Sync → Télécharger la dernière version…** ouvre la dernière release du dépôt renseigné à la compilation. Quitter l’ancienne application et la remplacer par la nouvelle.
+Après validation sur caméra, créer une release GitHub portant le tag correspondant (par exemple v0.2.0). Joindre le ZIP et le fichier .sha256 de dist. Les équipes téléchargent le ZIP, le décompressent et placent TC Sync dans Applications. Pour une mise à jour, la commande **TC Sync → Télécharger la dernière version…** ouvre la dernière release du dépôt renseigné à la compilation. Quitter l’ancienne application et la remplacer par la nouvelle.
 
 Les sources du projet et le script de compilation peuvent être versionnés séparément du SDK. Les bibliothèques restent soumises aux conditions de distribution de Sony et des composants tiers. Les notices fournies à la compilation sont embarquées dans l’application.

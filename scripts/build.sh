@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 headers=${SONY_HEADERS:-../work/sony-sdk/simpleCli/app/CRSDK}
 runtime=${SONY_RUNTIME:-../work/tc-runtime}
 notices=${SONY_NOTICES:-../work/sony-sdk/NOTICE.md}
-version=${VERSION:-0.1.2}
+version=${VERSION:-0.2.0}
 repository=${GITHUB_REPOSITORY:-}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 [[ -z "$repository" || "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
@@ -22,7 +22,7 @@ cp -L "$runtime/CrAdapter/libCr_PTP_USB.dylib" "$runtime/CrAdapter/libusb-1.0.0.
 cp "$notices" "$res/Third-party notices.txt"
 xcrun clang++ -std=c++17 -O2 -arch arm64 -arch x86_64 -I"$headers" Sources/Camera.cpp -L"$fw" -lCr_Core -framework CoreFoundation -framework IOKit -Wl,-rpath,@executable_path/../Frameworks -o "$bin/tc-camera"
 for arch in arm64 x86_64; do
-    xcrun swiftc -O -parse-as-library -target "$arch-apple-macos13.0" Sources/Assistant.swift -o "$stage/ui-$arch"
+    xcrun swiftc -O -parse-as-library -target "$arch-apple-macos13.0" Sources/Assistant.swift Sources/Home.swift -o "$stage/ui-$arch"
 done
 lipo -create "$stage/ui-arm64" "$stage/ui-x86_64" -output "$bin/TCSync"
 plist="$app/Contents/Info.plist"

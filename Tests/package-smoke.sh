@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 headers=${SONY_HEADERS:-../work/sony-sdk/simpleCli/app/CRSDK}
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-version=${VERSION:-0.1.2}
+version=${VERSION:-0.2.0}
 (cd dist && shasum -c "TC-Sync-$version-macOS.zip.sha256")
 ditto -x -k "dist/TC-Sync-$version-macOS.zip" "$stage"
 app="$stage/TC Sync.app"

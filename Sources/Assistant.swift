@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 enum Outcome: Equatable {
-    case ready, busy, verified, success(String), failure(String)
+    case ready, busy, verified, measured(String, String), success(String), failure(String)
 }
 
 enum CameraJob {
@@ -18,11 +18,11 @@ enum CameraJob {
         return .failure(message ?? "Impossible de confirmer le timecode. Rebranchez la caméra et réessayez.")
     }
 
-    static func run(bundle: URL, checkOnly: Bool = false) async -> Outcome {
+    static func run(bundle: URL, checkOnly: Bool = false, reading: Bool = false) async -> Outcome {
         await Task.detached {
             let process = Process()
             process.executableURL = bundle.appendingPathComponent("Contents/MacOS/tc-camera")
-            process.arguments = [checkOnly ? "--check-access" : "--sync"]
+            process.arguments = [reading ? "--read-tc" : (checkOnly ? "--check-access" : "--sync")]
             process.currentDirectoryURL = bundle
             let pipe = Pipe()
             process.standardOutput = pipe
@@ -37,6 +37,14 @@ enum CameraJob {
             process.waitUntilExit()
             timeout.cancel()
             let output = String(decoding: data, as: UTF8.self)
+            if reading, process.terminationStatus == 0,
+               let line = output.split(whereSeparator: \.isNewline).last(where: { $0.hasPrefix("TC_READ ") }) {
+                let fields = line.split(separator: " ").map(String.init)
+                if fields.count == 3, fields[1].count == 11,
+                   ClockText.seconds(String(fields[1].prefix(8))) != nil, ClockText.seconds(fields[2]) != nil {
+                    return .measured(fields[1], fields[2])
+                }
+            }
             if checkOnly && process.terminationStatus == 0 && output.split(whereSeparator: \.isNewline).contains("TC_ACCESS_OK") {
                 return .verified
             }
@@ -46,6 +54,7 @@ enum CameraJob {
 }
 
 struct Wizard: View {
+    let home: () -> Void
     @State private var page = 0
     @State private var outcome = Outcome.ready
     @State private var access = Outcome.ready
@@ -65,6 +74,7 @@ struct Wizard: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            HStack { Button("Accueil", action: home).disabled(outcome == .busy || access == .busy); Spacer() }.padding(.top, 12)
             Text("Étape \(page + 1) sur 3").font(.title3.weight(.light)).foregroundStyle(.secondary)
                 .padding(.top, 21)
             HStack {
@@ -144,7 +154,7 @@ struct Wizard: View {
 
     @ViewBuilder var syncPanel: some View {
         switch outcome {
-        case .ready, .verified:
+        case .ready, .verified, .measured:
             Text("Le Mac vérifie l’accès USB avant de régler le TC. Acceptez la demande de connexion si macOS l’affiche.")
             Button("Synchroniser le TC", action: sync).buttonStyle(.borderedProminent).controlSize(.large)
         case .busy:
@@ -164,9 +174,10 @@ struct Wizard: View {
 
 @main struct TCSyncApp: App {
     var body: some Scene {
-        Window("TC Sync", id: "assistant") { Wizard() }
+        WindowGroup("TC Sync") { HomeView() }
             .windowResizability(.contentSize)
             .commands {
+                CommandGroup(replacing: .newItem) {}
                 if let path = Bundle.main.object(forInfoDictionaryKey: "TCReleasesURL") as? String,
                    let url = URL(string: path), url.scheme == "https" {
                     CommandGroup(after: .appInfo) {
