@@ -18,12 +18,14 @@ struct HomeView: View {
         case .sync: Wizard { screen = .home }
         case .clock: MacTimecodeView { screen = .home }
         case .verify:
-            VStack(spacing: 18) {
-                Text("Afficher le TC sur la FX30").font(.title.bold())
-                Text("MENU → Réglage → Option affichage → Régl. d’aff. TC/UB → TC").font(.headline)
-                Text("Revenez à l’écran de prise de vue. Pour retrouver la durée de la prise, choisissez Durée dans le même menu.")
+            VStack(alignment: .leading, spacing: 16) {
                 Button("Accueil") { screen = .home }
-            }.multilineTextAlignment(.center).padding(24).frame(width: 620, height: 430)
+                Spacer()
+                CameraTCPath()
+                Text("Revenez à l’écran de prise de vue pour voir le compteur. Pour retrouver la durée du rush, choisissez Durée à la dernière étape.")
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }.padding(24).frame(width: 620, height: 430)
         case .duration: Guide { screen = .home }
         }
     }
@@ -43,6 +45,36 @@ struct HomeView: View {
     }
 }
 
+private struct CameraTCPath: View {
+    private let steps = [
+        ("Appuyez sur", "MENU"),
+        ("Ouvrez l’onglet", "Réglage"),
+        ("Sélectionnez", "Option affichage"),
+        ("Ouvrez", "Régl. d’aff. TC/UB"),
+        ("Choisissez", "TC")
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Label("Afficher le TC sur la FX30", systemImage: "camera.viewfinder")
+                .font(.headline)
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+                ForEach(steps.indices, id: \.self) { i in
+                    GridRow {
+                        Text("\(i + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(steps[i].0).foregroundStyle(.secondary)
+                        Text(steps[i].1).fontWeight(.semibold)
+                            .foregroundStyle(i == steps.count - 1 ? Color.accentColor : Color.primary)
+                    }.accessibilityElement(children: .combine)
+                }
+            }.font(.system(size: 14))
+        }
+        .padding(.horizontal, 18).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
 struct MacTimecodeView: View {
     let home: () -> Void
     static let fps = 25
@@ -54,7 +86,7 @@ struct MacTimecodeView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 6) {
             HStack { Button("Accueil", action: home); Spacer() }
             Spacer()
             Text("Lecture TC").font(.title.bold())
@@ -64,8 +96,7 @@ struct MacTimecodeView: View {
             }
             Text("Heure locale du Mac · 25 images/s").foregroundStyle(.secondary)
             Spacer()
-            Text("Sur la FX30, choisissez TC dans Régl. d’aff. TC/UB et comparez les deux écrans.")
-                .multilineTextAlignment(.center)
+            CameraTCPath()
         }.padding(24).frame(width: 620, height: 430)
     }
 }
