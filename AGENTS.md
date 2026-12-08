@@ -2,6 +2,15 @@
 
 Timecode Sync est une application macOS native qui règle une Sony FX30 à la fois sur l’heure locale du Mac. Commencer par le [README](README.md) pour le parcours utilisateur et par le [guide de développement](docs/developpement.md) pour construire, diagnostiquer ou publier.
 
+## Quand Valentin dit « mets à jour »
+
+Après un changement de l’application, **« mets à jour » ou « mets à jour sur GitHub » signifie livrer cette modification aux Mac déjà équipés de Timecode Sync**. Cela vaut aussi si le code est déjà sur `main`. Suivre la [procédure de publication](docs/developpement.md#publier-une-version-et-tester-la-mise-à-jour) jusqu’au test depuis la version précédente.
+
+- **Livraison de l’app** — choisir un numéro supérieur, construire et signer la mise à jour, puis publier la release stable avec son ZIP, son empreinte et son flux Sparkle.
+- **Vérification** — ouvrir « Rechercher une mise à jour… » depuis la version précédente, installer et contrôler le numéro après relance. Donner le lien de la release et les deux numéros effectivement testés.
+- **Périmètre limité** — une demande explicite sur la documentation, les consignes, une branche ou les sources seules s’arrête au périmètre demandé.
+- **Passation en cas de blocage** — indiquer le commit livré, la dernière version publique, l’étape restante et le prérequis manquant (par exemple l’accès au Mac de signature). Si seul le code a été poussé, annoncer « sources publiées ». Si la release est en ligne et que le test reste à faire, annoncer « version publiée, installation à vérifier ».
+
 ## Où intervenir
 
 | Besoin | Point d’entrée |
@@ -20,4 +29,4 @@ Timecode Sync est une application macOS native qui règle une Sony FX30 à la fo
 - L’écran de contrôle affiche la durée de la prise. La caméra utilise **Preset** et **Free Run** pour le timecode des vidéos. Le succès affiché confirme la relecture du préréglage envoyé. La précision d’un rush se vérifie séparément.
 - Dans l’interface française, employer « timecode » et reprendre les libellés Sony exacts dans les étapes du menu. Les visuels du boîtier et les grandes zones cliquables des flèches font partie du parcours.
 
-Pour une modification fonctionnelle, construire l’app et tester le chemin concerné. Dans la passation, préciser ce qui a été vérifié sur l’app, sur une caméra réelle et dans un fichier enregistré. Pour une modification documentaire, vérifier les liens et les commandes touchés. Une publication GitHub est une opération distincte d’une modification des sources.
+Pour une modification fonctionnelle, construire l’app et tester le chemin concerné. Dans la passation, préciser ce qui a été vérifié sur l’app, sur une caméra réelle et dans un fichier enregistré. Pour une modification documentaire, vérifier les liens et les commandes touchés.
