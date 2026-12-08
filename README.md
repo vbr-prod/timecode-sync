@@ -61,3 +61,7 @@ Le script construit et contrôle l’application universelle, signe la mise à j
 Le flux est une pièce jointe accessible via `releases/latest/download/appcast.xml`. Chaque archive conserve un lien vers son tag précis. GitHub Releases héberge les deux. La distribution utilise Sparkle 2.10.1, téléchargé et contrôlé à la première compilation. La clé de signature des mises à jour est conservée dans le trousseau du Mac de publication (compte Sparkle `fr.tcsync.mac`), la clé publique dans `Resources/update-public-key.txt`. Conserver cette identité lors d’un changement de Mac. Pour la distribution macOS avec Developer ID et notarisation, définir aussi `SIGN_IDENTITY` et `NOTARY_PROFILE` lors de la préparation.
 
 Les sources du projet et le script de compilation peuvent être versionnés séparément du SDK. Les bibliothèques restent soumises aux conditions de distribution de Sony et des composants tiers. Les notices fournies à la compilation sont embarquées dans l’application.
+
+## Développement et maintenance
+
+Pour reprendre le projet, consulter les [instructions pour les agents](AGENTS.md) et le [guide technique](docs/developpement.md). Ils indiquent où modifier chaque fonction, comment isoler un problème USB et comment vérifier une mise à jour depuis l’app.
