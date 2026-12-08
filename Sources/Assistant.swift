@@ -92,9 +92,9 @@ struct Wizard: View {
             VStack(spacing: 12) {
                 switch page {
                 case 0:
-                    Text("Sony FX30   ·   Prise de vue → TC/UB").font(.headline)
-                    Text("Time Code Make → Preset     ·     Time Code Run → Free Run")
-                    Text("Réglez les boîtiers à la même cadence et au même format de TC.").foregroundStyle(.secondary)
+                    Text("Configuration automatique de la FX30").font(.headline)
+                    Text("L’écran affiche la durée de la prise. Le rush conserve le timecode calé sur l’heure du Mac.")
+                    Text("Le bouton de synchro applique Durée, Preset et Free Run.").foregroundStyle(.secondary)
                 case 1:
                     Text("Branchez la FX30 en Pdv à distance sur le Mac déverrouillé.")
                     switch access {
@@ -152,7 +152,7 @@ struct Wizard: View {
             Text("Synchronisation en cours… Gardez la caméra branchée.")
         case let .success(tc):
             Label("TC écrit et relu · " + tc, systemImage: "checkmark.circle.fill").font(.headline)
-            Text("Branchez la caméra suivante, puis relancez la synchro.").foregroundStyle(.secondary)
+            Text("Réglages vérifiés · Durée, Preset et Free Run").foregroundStyle(.secondary)
             Button("Synchroniser la caméra suivante", action: sync).buttonStyle(.borderedProminent)
         case let .failure(message):
             Text("Synchro non confirmée").font(.headline)

@@ -4,9 +4,10 @@ Assistant macOS en français pour caler, une par une, des Sony FX30 sur l’heur
 
 ## Utilisation
 
-1. Dans **Prise de vue → TC/UB**, choisir **Time Code Make → Preset** et **Time Code Run → Free Run**. Utiliser la même cadence et le même format de TC sur les boîtiers.
-2. Relier une seule FX30 au Mac avec un câble USB de données. Déverrouiller le Mac et accepter l’accessoire si macOS le demande. Sélectionner **Pdv à distance**, revenir à l’écran de prise de vue, puis cliquer sur **Vérifier l’accès USB** pour tester la connexion en lecture seule. Si l’accessoire a été refusé, le débrancher puis le rebrancher. [Autorisation des accessoires sur Mac](https://support.apple.com/fr-fr/102282)
-3. Cliquer sur **Synchroniser le TC**. Même après **Skip**, l’application ouvre une session USB et lit le preset avant toute écriture. Attendre la confirmation de la valeur écrite et relue. Débrancher la caméra, brancher la suivante et utiliser **Synchroniser la caméra suivante**.
+1. Brancher la FX30 sur le Mac avec un câble USB de données. Le boîtier doit accepter les connexions **Pdv à distance**. Si macOS affiche une demande d’accès à l’accessoire, cliquer sur **Autoriser**.
+2. Cliquer sur **Synchroniser le TC**. Le logiciel applique les trois réglages nécessaires (affichage **Durée**, **Preset**, **Free Run**), vérifie leurs valeurs puis cale le compteur sur l’heure locale du Mac.
+3. Attendre la confirmation de la relecture. Le bouton **Vérifier l’accès USB** reste disponible pour un diagnostic en lecture seule.
+
 
 Chaque caméra continue ensuite sur sa propre horloge. La relecture porte sur le preset. Pour mesurer le décalage entre les images des caméras, enregistrer un clap visible par les deux et comparer les TC des images de contact. Pour une prise longue, répéter le contrôle à la fin.
 
@@ -32,11 +33,11 @@ Le dossier dist contient l’application, son ZIP et son empreinte SHA-256. L’
 Pour une version distribuée, compiler avec le nom du dépôt cible, la version, une identité Apple Developer ID Application et un profil de notarisation déjà configurés sur le Mac de publication.
 
 ```sh
-GITHUB_REPOSITORY="organisation/depot" VERSION="0.1.1" \
+GITHUB_REPOSITORY="organisation/depot" VERSION="0.1.2" \
 SIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="profil-notarisation" \
 ./scripts/build.sh
 ```
 
-Après validation sur caméra, créer une release GitHub portant le tag correspondant (par exemple v0.1.1). Joindre le ZIP et le fichier .sha256 de dist. Les équipes téléchargent le ZIP, le décompressent et placent TC Sync dans Applications. Pour une mise à jour, la commande **TC Sync → Télécharger la dernière version…** ouvre la dernière release du dépôt renseigné à la compilation. Quitter l’ancienne application et la remplacer par la nouvelle.
+Après validation sur caméra, créer une release GitHub portant le tag correspondant (par exemple v0.1.2). Joindre le ZIP et le fichier .sha256 de dist. Les équipes téléchargent le ZIP, le décompressent et placent TC Sync dans Applications. Pour une mise à jour, la commande **TC Sync → Télécharger la dernière version…** ouvre la dernière release du dépôt renseigné à la compilation. Quitter l’ancienne application et la remplacer par la nouvelle.
 
 Les sources du projet et le script de compilation peuvent être versionnés séparément du SDK. Les bibliothèques restent soumises aux conditions de distribution de Sony et des composants tiers. Les notices fournies à la compilation sont embarquées dans l’application.

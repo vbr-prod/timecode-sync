@@ -95,15 +95,37 @@ struct Session {
     }
 };
 
+// Each confirmed setting is safe to keep if a later USB operation fails.
+// A retry reads the actual camera state and resumes with the first mismatch.
+static void ensureSetting(Session& session, CrInt32u code, CrInt64u expected, const char* label) {
+    auto property = session.read(code);
+    if (property.GetCurrentValue() == expected) return;
+    if (!property.IsSetEnableCurrentValue())
+        throw std::runtime_error(std::string("Réglage verrouillé par la caméra : ") + label);
+    property.SetCurrentValue(expected);
+    if (SetDeviceProperty(session.handle, &property))
+        throw std::runtime_error(std::string("Écriture refusée par la caméra : ") + label);
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        std::this_thread::sleep_for(100ms);
+        if (session.read(code).GetCurrentValue() == expected) return;
+    }
+    throw std::runtime_error(std::string("Réglage non confirmé : ") + label);
+}
+
 static std::string syncCamera(bool checkOnly) {
     auto serial = usbSerial();
     Session session;
     session.connect(serial);
-    auto preset=session.read(CrDeviceProperty_TimeCodePreset);
-    if (checkOnly) return "TC_ACCESS_OK";
-    if (session.read(CrDeviceProperty_TimeCodeMake).GetCurrentValue()!=CrTimeCodeMake_Preset ||
-        session.read(CrDeviceProperty_TimeCodeRun).GetCurrentValue()!=CrTimeCodeRun_FreeRun)
-        throw std::runtime_error("Dans Prise de vue → TC/UB, choisissez Preset et Free Run, puis réessayez.");
+    if (checkOnly) {
+        session.read(CrDeviceProperty_TimeCodePreset);
+        return "TC_ACCESS_OK";
+    }
+    if (session.read(CrDeviceProperty_RecordingState).GetCurrentValue() != CrMovie_Recording_State_Not_Recording)
+        throw std::runtime_error("La caméra est occupée. Relancez la synchro après la prise.");
+    ensureSetting(session, CrDeviceProperty_TimeCodeMake, CrTimeCodeMake_Preset, "Preset");
+    ensureSetting(session, CrDeviceProperty_TimeCodeRun, CrTimeCodeRun_FreeRun, "Free Run");
+    ensureSetting(session, CrDeviceProperty_TCUBDisplaySetting, CrTCUBDisplaySetting_Duration, "Durée");
+    auto preset = session.read(CrDeviceProperty_TimeCodePreset);
     if (!preset.IsSetEnableCurrentValue())
         throw std::runtime_error("Le TC est verrouillé. Arrêtez l’enregistrement et revenez à l’écran de prise de vue.");
     using namespace std::chrono;
