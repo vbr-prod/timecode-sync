@@ -1,0 +1,163 @@
+import SwiftUI
+import AppKit
+
+enum Outcome: Equatable {
+    case ready, busy, success(String), failure(String)
+}
+
+enum CameraJob {
+    static func decode(status: Int32, output: String) -> Outcome {
+        let lines = output.components(separatedBy: .newlines)
+        if status == 0, let line = lines.last(where: { $0.hasPrefix("TC_OK ") }) {
+            let time = String(line.dropFirst(6))
+            if time.range(of: #"^(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]:00$"#, options: .regularExpression) != nil {
+                return .success(time)
+            }
+        }
+        let message = lines.last(where: { $0.hasPrefix("TC_ERROR ") }).map { String($0.dropFirst(9)) }
+        return .failure(message ?? "Impossible de confirmer le timecode. Rebranchez la caméra et réessayez.")
+    }
+
+    static func run(bundle: URL) async -> Outcome {
+        await Task.detached {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/bash")
+            process.arguments = [bundle.appendingPathComponent("Contents/Resources/session.sh").path]
+            process.currentDirectoryURL = bundle
+            let pipe = Pipe()
+            process.standardOutput = pipe
+            process.standardError = pipe
+            do { try process.run() }
+            catch { return .failure("Le module caméra est indisponible. Réinstallez TC Sync.") }
+            let timeout = DispatchWorkItem {
+                if process.isRunning { process.terminate() }
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 55, execute: timeout)
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            timeout.cancel()
+            return decode(status: process.terminationStatus, output: String(decoding: data, as: UTF8.self))
+        }.value
+    }
+}
+
+struct Wizard: View {
+    @State private var page = 0
+    @State private var outcome = Outcome.ready
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    let titles = ["Préparer le timecode", "Brancher la caméra", "Synchroniser le TC"]
+
+    func move(_ next: Int) {
+        guard outcome != .busy else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { page = next }
+    }
+
+    func sync() {
+        guard outcome != .busy else { return }
+        outcome = .busy
+        Task { outcome = await CameraJob.run(bundle: Bundle.main.bundleURL) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("Étape \(page + 1) sur 3").font(.title3.weight(.light)).foregroundStyle(.secondary)
+                .padding(.top, 21)
+            HStack {
+                arrow("chevron.left", "Étape précédente", visible: page > 0) { move(page - 1) }
+                Spacer()
+                VStack(spacing: 18) {
+                    if page == 2 {
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            VStack(spacing: 6) {
+                                Text(context.date.formatted(.verbatim("\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits):\(second: .twoDigits)", locale: .current, timeZone: .current, calendar: .current)))
+                                    .font(.system(size: 49, weight: .light, design: .monospaced))
+                                Text("Heure locale du Mac").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    } else {
+                        Image(systemName: page == 0 ? "timer" : "cable.connector")
+                            .font(.system(size: 55, weight: .light)).foregroundStyle(Color.accentColor)
+                            .accessibilityHidden(true)
+                    }
+                    Text(titles[page]).font(.system(size: 25, weight: .semibold))
+                }
+                Spacer()
+                arrow("chevron.right", "Étape suivante", visible: page < 2) { move(page + 1) }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 12) {
+                switch page {
+                case 0:
+                    Text("Sony FX30   ·   Prise de vue → TC/UB").font(.headline)
+                    Text("Time Code Make → Preset     ·     Time Code Run → Free Run")
+                    Text("Réglez les boîtiers à la même cadence et au même format de TC.").foregroundStyle(.secondary)
+                case 1:
+                    Text("Reliez une seule FX30 au Mac en USB-C.").font(.headline)
+                    Text("Utilisez un câble de données et choisissez « Pdv à distance » sur la caméra.")
+                    Text("Quittez les menus et laissez la caméra en attente de prise de vue.").foregroundStyle(.secondary)
+                default: syncPanel
+                }
+            }.multilineTextAlignment(.center).padding(.horizontal, 22)
+                .frame(maxWidth: .infinity).frame(height: 146)
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 13))
+            ZStack {
+                HStack(spacing: 4) {
+                    ForEach(0..<3) { index in
+                        Capsule().fill(index <= page ? Color.accentColor : Color.secondary.opacity(0.20))
+                            .frame(width: 23, height: 4)
+                    }
+                }.accessibilityHidden(true)
+                HStack {
+                    Spacer()
+                    if page < 2 {
+                        Button { move(2) } label: { Label("Skip", systemImage: "forward.end") }
+                            .help("Aller directement à la synchronisation")
+                    } else {
+                        Button("Revoir les étapes") { outcome = .ready; move(0) }.disabled(outcome == .busy)
+                    }
+                }
+            }.frame(height: 62)
+        }.padding(.horizontal, 24).frame(width: 620, height: 430)
+    }
+
+    func arrow(_ icon: String, _ label: String, visible: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 22, weight: .medium)).frame(width: 38, height: 48)
+        }.buttonStyle(.plain).foregroundStyle(Color.accentColor).accessibilityLabel(label)
+            .help(label).disabled(!visible || outcome == .busy).opacity(visible ? 1 : 0)
+            .accessibilityHidden(!visible)
+    }
+
+    @ViewBuilder var syncPanel: some View {
+        switch outcome {
+        case .ready:
+            Text("Le Mac réglera le TC de la FX30 à son heure locale.")
+            Button("Synchroniser le TC", action: sync).buttonStyle(.borderedProminent).controlSize(.large)
+        case .busy:
+            ProgressView().controlSize(.small)
+            Text("Synchronisation en cours… Gardez la caméra branchée.")
+        case let .success(tc):
+            Label("TC écrit et relu · " + tc, systemImage: "checkmark.circle.fill").font(.headline)
+            Text("Branchez la caméra suivante, puis relancez la synchro.").foregroundStyle(.secondary)
+            Button("Synchroniser la caméra suivante", action: sync).buttonStyle(.borderedProminent)
+        case let .failure(message):
+            Text("Synchro non confirmée").font(.headline)
+            Text(message)
+            Button("Réessayer", action: sync).buttonStyle(.borderedProminent)
+        }
+    }
+}
+
+@main struct TCSyncApp: App {
+    var body: some Scene {
+        Window("TC Sync", id: "assistant") { Wizard() }
+            .windowResizability(.contentSize)
+            .commands {
+                if let path = Bundle.main.object(forInfoDictionaryKey: "TCReleasesURL") as? String,
+                   let url = URL(string: path), url.scheme == "https" {
+                    CommandGroup(after: .appInfo) {
+                        Button("Télécharger la dernière version…") { NSWorkspace.shared.open(url) }
+                    }
+                }
+            }
+    }
+}
