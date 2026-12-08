@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 enum Outcome: Equatable {
-    case ready, busy, success(String), failure(String)
+    case ready, busy, verified, success(String), failure(String)
 }
 
 enum CameraJob {
@@ -18,11 +18,11 @@ enum CameraJob {
         return .failure(message ?? "Impossible de confirmer le timecode. Rebranchez la caméra et réessayez.")
     }
 
-    static func run(bundle: URL) async -> Outcome {
+    static func run(bundle: URL, checkOnly: Bool = false) async -> Outcome {
         await Task.detached {
             let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/bin/bash")
-            process.arguments = [bundle.appendingPathComponent("Contents/Resources/session.sh").path]
+            process.executableURL = bundle.appendingPathComponent("Contents/MacOS/tc-camera")
+            process.arguments = [checkOnly ? "--check-access" : "--sync"]
             process.currentDirectoryURL = bundle
             let pipe = Pipe()
             process.standardOutput = pipe
@@ -36,7 +36,11 @@ enum CameraJob {
             let data = pipe.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
             timeout.cancel()
-            return decode(status: process.terminationStatus, output: String(decoding: data, as: UTF8.self))
+            let output = String(decoding: data, as: UTF8.self)
+            if checkOnly && process.terminationStatus == 0 && output.split(whereSeparator: \.isNewline).contains("TC_ACCESS_OK") {
+                return .verified
+            }
+            return decode(status: process.terminationStatus, output: output)
         }.value
     }
 }
@@ -44,16 +48,17 @@ enum CameraJob {
 struct Wizard: View {
     @State private var page = 0
     @State private var outcome = Outcome.ready
+    @State private var access = Outcome.ready
     @Environment(\.accessibilityReduceMotion) var reduceMotion
-    let titles = ["Préparer le timecode", "Brancher la caméra", "Synchroniser le TC"]
+    let titles = ["Préparer le timecode", "Autoriser la connexion USB", "Synchroniser le TC"]
 
     func move(_ next: Int) {
-        guard outcome != .busy else { return }
+        guard outcome != .busy && access != .busy else { return }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { page = next }
     }
 
     func sync() {
-        guard outcome != .busy else { return }
+        guard outcome != .busy && access != .busy else { return }
         outcome = .busy
         Task { outcome = await CameraJob.run(bundle: Bundle.main.bundleURL) }
     }
@@ -91,13 +96,23 @@ struct Wizard: View {
                     Text("Time Code Make → Preset     ·     Time Code Run → Free Run")
                     Text("Réglez les boîtiers à la même cadence et au même format de TC.").foregroundStyle(.secondary)
                 case 1:
-                    Text("Reliez une seule FX30 au Mac en USB-C.").font(.headline)
-                    Text("Utilisez un câble de données et choisissez « Pdv à distance » sur la caméra.")
-                    Text("Quittez les menus et laissez la caméra en attente de prise de vue.").foregroundStyle(.secondary)
+                    Text("Branchez la FX30 en Pdv à distance sur le Mac déverrouillé.")
+                    switch access {
+                    case .busy: ProgressView().controlSize(.small)
+                    case .verified: Label("Connexion USB vérifiée en lecture seule", systemImage: "checkmark.circle")
+                    case let .failure(message): Text(message).font(.callout)
+                    default: Text("Si macOS demande d’autoriser l’accessoire USB, cliquez sur Autoriser.").foregroundStyle(.secondary)
+                    }
+                    if access != .busy {
+                        Button("Vérifier l’accès USB") {
+                            access = .busy
+                            Task { access = await CameraJob.run(bundle: Bundle.main.bundleURL, checkOnly: true) }
+                        }
+                    }
                 default: syncPanel
                 }
             }.multilineTextAlignment(.center).padding(.horizontal, 22)
-                .frame(maxWidth: .infinity).frame(height: 146)
+                .frame(maxWidth: .infinity).frame(height: 164)
                 .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 13))
             ZStack {
                 HStack(spacing: 4) {
@@ -110,7 +125,7 @@ struct Wizard: View {
                     Spacer()
                     if page < 2 {
                         Button { move(2) } label: { Label("Skip", systemImage: "forward.end") }
-                            .help("Aller directement à la synchronisation")
+                            .help("Aller directement à la synchronisation").disabled(access == .busy)
                     } else {
                         Button("Revoir les étapes") { outcome = .ready; move(0) }.disabled(outcome == .busy)
                     }
@@ -123,14 +138,14 @@ struct Wizard: View {
         Button(action: action) {
             Image(systemName: icon).font(.system(size: 22, weight: .medium)).frame(width: 38, height: 48)
         }.buttonStyle(.plain).foregroundStyle(Color.accentColor).accessibilityLabel(label)
-            .help(label).disabled(!visible || outcome == .busy).opacity(visible ? 1 : 0)
+            .help(label).disabled(!visible || outcome == .busy || access == .busy).opacity(visible ? 1 : 0)
             .accessibilityHidden(!visible)
     }
 
     @ViewBuilder var syncPanel: some View {
         switch outcome {
-        case .ready:
-            Text("Le Mac réglera le TC de la FX30 à son heure locale.")
+        case .ready, .verified:
+            Text("Le Mac vérifie l’accès USB avant de régler le TC. Acceptez la demande de connexion si macOS l’affiche.")
             Button("Synchroniser le TC", action: sync).buttonStyle(.borderedProminent).controlSize(.large)
         case .busy:
             ProgressView().controlSize(.small)

@@ -16,7 +16,7 @@ using namespace SCRSDK;
 using namespace std::chrono_literals;
 
 // Limit discovery to the requested USB product before starting Sony's SDK.
-static unsigned usbCameras() {
+static std::string usbSerial() {
     auto match = IOServiceMatching("IOUSBHostDevice");
     if (!match) throw std::runtime_error("Accès USB indisponible.");
     int vendor = 0x054c, product = 0x0e10;
@@ -30,9 +30,20 @@ static unsigned usbCameras() {
     if (IOServiceGetMatchingServices(kIOMainPortDefault,match,&iter) != KERN_SUCCESS)
         throw std::runtime_error("Impossible de lire les périphériques USB.");
     unsigned count = 0;
-    while (auto device = IOIteratorNext(iter)) { ++count; IOObjectRelease(device); }
+    char serial[256] = {};
+    while (auto device = IOIteratorNext(iter)) {
+        ++count;
+        auto property = IORegistryEntryCreateCFProperty(device, CFSTR("USB Serial Number"), nullptr, 0);
+        if (property && CFGetTypeID(property) == CFStringGetTypeID())
+            CFStringGetCString(static_cast<CFStringRef>(property), serial, sizeof(serial), kCFStringEncodingUTF8);
+        if (property) CFRelease(property);
+        IOObjectRelease(device);
+    }
     IOObjectRelease(iter);
-    return count;
+    if (!count) throw std::runtime_error("Déverrouillez le Mac et rebranchez la FX30 avec un câble de données. Si macOS affiche une demande USB, cliquez sur Autoriser. Choisissez Pdv à distance.");
+    if (count > 1) throw std::runtime_error("Branchez une seule FX30 à la fois.");
+    if (!serial[0]) throw std::runtime_error("Identification USB impossible. Rebranchez la FX30 et vérifiez le mode Pdv à distance.");
+    return serial;
 }
 
 struct ConnectionBusy : std::runtime_error { using std::runtime_error::runtime_error; };
@@ -46,7 +57,7 @@ struct Events : IDeviceCallback {
 
 struct Session {
     Events events;
-    ICrEnumCameraObjectInfo* cameras = nullptr;
+    ICrCameraObjectInfo* camera = nullptr;
     CrDeviceHandle handle = 0;
     Session() {
         if (!Init()) throw std::runtime_error("Le module Sony n’a pas pu démarrer.");
@@ -57,22 +68,13 @@ struct Session {
             for (int i=0; i<100 && !events.disconnected; ++i) std::this_thread::sleep_for(20ms);
             ReleaseDevice(handle);
         }
-        if (cameras) cameras->Release();
+        if (camera) camera->Release();
         Release();
     }
-    void connect() {
-        if (EnumCameraObjects(&cameras,3) || !cameras)
-            throw ConnectionBusy("FX30 indisponible. Fermez les applications photo, rebranchez en Pdv à distance et réessayez.");
-        const ICrCameraObjectInfo* camera = nullptr;
-        for (CrInt32u i=0; i<cameras->GetCount(); ++i) {
-            auto info = cameras->GetCameraObjectInfo(i);
-            if (info && info->GetUsbPid()==0x0e10 && info->GetConnectionTypeName() &&
-                std::string(info->GetConnectionTypeName())=="USB") {
-                if (camera) throw std::runtime_error("Branchez une seule FX30 à la fois.");
-                camera=info;
-            }
-        }
-        if (!camera || Connect(const_cast<ICrCameraObjectInfo*>(camera),&events,&handle,CrSdkControlMode_Remote,CrReconnecting_OFF))
+    void connect(std::string serial) {
+        auto error = CreateCameraObjectInfoUSBConnection(&camera, CrCameraDeviceModel_ILME_FX30,
+                                                         reinterpret_cast<CrInt8u*>(serial.data()));
+        if (error || !camera || Connect(camera,&events,&handle,CrSdkControlMode_Remote,CrReconnecting_OFF))
             throw ConnectionBusy("Connexion impossible. Fermez Imaging Edge ou Transfert d’images, puis rebranchez la FX30.");
         for (int i=0; i<160 && !events.connected && !events.failed && !events.disconnected; ++i)
             std::this_thread::sleep_for(50ms);
@@ -93,16 +95,15 @@ struct Session {
     }
 };
 
-static std::string syncCamera() {
-    unsigned count=usbCameras();
-    if (!count) throw std::runtime_error("Branchez la FX30 avec un câble USB de données et sélectionnez Pdv à distance.");
-    if (count>1) throw std::runtime_error("Branchez une seule FX30 à la fois.");
+static std::string syncCamera(bool checkOnly) {
+    auto serial = usbSerial();
     Session session;
-    session.connect();
+    session.connect(serial);
+    auto preset=session.read(CrDeviceProperty_TimeCodePreset);
+    if (checkOnly) return "TC_ACCESS_OK";
     if (session.read(CrDeviceProperty_TimeCodeMake).GetCurrentValue()!=CrTimeCodeMake_Preset ||
         session.read(CrDeviceProperty_TimeCodeRun).GetCurrentValue()!=CrTimeCodeRun_FreeRun)
         throw std::runtime_error("Dans Prise de vue → TC/UB, choisissez Preset et Free Run, puis réessayez.");
-    auto preset=session.read(CrDeviceProperty_TimeCodePreset);
     if (!preset.IsSetEnableCurrentValue())
         throw std::runtime_error("Le TC est verrouillé. Arrêtez l’enregistrement et revenez à l’écran de prise de vue.");
     using namespace std::chrono;
@@ -125,12 +126,14 @@ static std::string syncCamera() {
     return result;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    bool checkOnly = argc == 2 && std::string(argv[1]) == "--check-access";
+    if (!checkOnly && (argc != 2 || std::string(argv[1]) != "--sync")) return 2;
     // Sony USB callbacks require a running macOS main loop.
-    auto job=std::async(std::launch::async,syncCamera);
+    auto job=std::async(std::launch::async,syncCamera,checkOnly);
     while (job.wait_for(2ms)!=std::future_status::ready)
         CFRunLoopRunInMode(kCFRunLoopDefaultMode,0.04,true);
-    try { auto tc=job.get(); std::printf("TC_OK %s\n",tc.c_str()); return 0; }
+    try { auto tc=job.get(); std::printf("%s%s\n",checkOnly ? "" : "TC_OK ",tc.c_str()); return 0; }
     catch (const ConnectionBusy& e) { std::fprintf(stderr,"TC_ERROR %s\n",e.what()); return 75; }
     catch (const std::exception& e) { std::fprintf(stderr,"TC_ERROR %s\n",e.what()); return 1; }
 }
