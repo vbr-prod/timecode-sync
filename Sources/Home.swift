@@ -7,14 +7,27 @@ struct HomeView: View {
     var body: some View {
         switch screen {
         case .home:
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Timecode Sync").font(.largeTitle.bold())
-                row("Synchroniser le timecode", "Caler le timecode de la caméra sur l’heure du Mac", "arrow.triangle.2.circlepath", .sync)
-                row("Comparer les timecodes", "Comparer visuellement le compteur de la FX30 avec celui du Mac", "clock", .clock)
-                Divider()
-                row("Afficher le timecode sur la FX30", "Retrouver le réglage d’affichage de la FX30", "camera.viewfinder", .verify)
-                row("Afficher la durée de la prise", "Voir le temps écoulé depuis le début de la prise", "timer", .duration)
-            }.padding(30).frame(width: 620, height: 430)
+            VStack(spacing: 18) {
+                ScreenHeader(title: "Timecode Sync")
+                VStack(spacing: InterfaceStyle.spacing) {
+                    VStack(spacing: 3) {
+                        row("Synchroniser le timecode", "Caler le timecode de la caméra sur l’heure du Mac", "arrow.triangle.2.circlepath", .sync)
+                        row("Comparer les timecodes", "Comparer visuellement le compteur de la FX30 avec celui du Mac", "clock", .clock)
+                    }
+                    .padding(6)
+                    .controlPanel()
+                    VStack(spacing: 3) {
+                        row("Afficher le timecode sur la FX30", "Retrouver le réglage d’affichage de la FX30", "camera.viewfinder", .verify)
+                        row("Afficher la durée de la prise", "Voir le temps écoulé depuis le début de la prise", "timer", .duration)
+                    }
+                    .padding(6)
+                    .controlPanel()
+                }
+                .frame(maxWidth: 496)
+            }
+            .padding(.top, 12)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .workspaceFrame()
         case .sync: Wizard { screen = .home }
         case .clock: MacTimecodeView { screen = .home }
         case .verify: VisualGuide(choice: .timecode) { screen = .home }
@@ -24,16 +37,25 @@ struct HomeView: View {
 
     private func row(_ title: String, _ detail: String, _ icon: String, _ target: Screen) -> some View {
         Button { screen = target } label: {
-            HStack(spacing: 14) {
-                Image(systemName: icon).foregroundStyle(Color.accentColor).font(.title2).frame(width: 34)
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .medium))
+                    .frame(width: 34, height: 34)
+                    .background(InterfaceStyle.control, in: RoundedRectangle(cornerRadius: InterfaceStyle.controlRadius))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.headline)
-                    Text(detail).font(.callout).foregroundStyle(.secondary)
+                    Text(title).font(.system(size: 13, weight: .semibold))
+                    Text(detail).font(.system(size: 12)).foregroundStyle(InterfaceStyle.muted)
                 }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(.secondary)
-            }.padding(10).background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
-        }.buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(InterfaceStyle.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 11)
+        }.buttonStyle(ConsoleButtonStyle(kind: .row))
     }
 }
 
@@ -48,29 +70,36 @@ private struct CameraTCPath: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: InterfaceStyle.spacing) {
             HStack {
-                Label("Afficher le timecode sur la FX30", systemImage: "camera.viewfinder").font(.headline)
+                Label("Afficher le timecode sur la FX30", systemImage: "camera.viewfinder")
+                    .font(InterfaceStyle.heading)
                 Spacer()
                 Button { showingTutorial = true } label: { Label("Guide illustré", systemImage: "photo.on.rectangle") }
+                    .buttonStyle(ConsoleButtonStyle())
             }
             .sheet(isPresented: $showingTutorial) {
                 VisualGuide(choice: .timecode) { showingTutorial = false }
             }
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+            Rectangle().fill(InterfaceStyle.line).frame(height: 1).accessibilityHidden(true)
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
                 ForEach(steps.indices, id: \.self) { i in
                     GridRow {
-                        Text("\(i + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                        Text(steps[i].0).foregroundStyle(.secondary)
+                        Text("\(i + 1)")
+                            .font(InterfaceStyle.caption.monospacedDigit())
+                            .frame(width: 22, height: 20)
+                            .foregroundStyle(InterfaceStyle.muted)
+                            .background(InterfaceStyle.control, in: RoundedRectangle(cornerRadius: 5))
+                        Text(steps[i].0).foregroundStyle(InterfaceStyle.muted)
                         Text(steps[i].1).fontWeight(.semibold)
-                            .foregroundStyle(i == steps.count - 1 ? Color.accentColor : Color.primary)
+                            .foregroundStyle(i == steps.count - 1 ? InterfaceStyle.accent : Color.primary)
                     }.accessibilityElement(children: .combine)
                 }
-            }.font(.system(size: 14))
+            }.font(.system(size: 13))
         }
         .padding(.horizontal, 18).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+        .controlPanel()
     }
 }
 
@@ -86,17 +115,21 @@ struct MacTimecodeView: View {
     }
 
     var body: some View {
-        VStack(spacing: 6) {
-            HStack { Button(closeTitle, action: home); Spacer() }
-            Spacer()
-            Text("Timecode du Mac").font(.title.bold())
-            TimelineView(.periodic(from: Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970)), by: 1.0 / Double(Self.fps))) { _ in
-                Text(Self.timecode(at: Date()))
-                    .font(.system(size: 66, weight: .medium, design: .monospaced))
+        VStack(spacing: 12) {
+            ScreenHeader(title: "Timecode du Mac", backTitle: closeTitle, back: home)
+            VStack(spacing: 4) {
+                TimelineView(.periodic(from: Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970)), by: 1.0 / Double(Self.fps))) { _ in
+                    Text(Self.timecode(at: Date()))
+                        .font(.system(size: 66, weight: .medium, design: .monospaced))
+                }
+                Text("Heure locale du Mac · 25 images/s")
+                    .font(.system(size: 12))
+                    .foregroundStyle(InterfaceStyle.muted)
             }
-            Text("Heure locale du Mac · 25 images/s").foregroundStyle(.secondary)
-            Spacer()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .controlPanel()
             CameraTCPath()
-        }.padding(24).frame(width: 620, height: 430)
+        }
+        .workspaceFrame()
     }
 }

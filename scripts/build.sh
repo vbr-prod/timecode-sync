@@ -27,7 +27,7 @@ cp -R Resources/Tutorial "$res/"
 cp "$notices" "$res/Third-party notices.txt"
 xcrun clang++ -std=c++17 -O2 -arch arm64 -arch x86_64 -I"$headers" Sources/Camera.cpp -L"$fw" -lCr_Core -framework CoreFoundation -framework IOKit -Wl,-rpath,@executable_path/../Frameworks -o "$bin/tc-camera"
 for arch in arm64 x86_64; do
-    xcrun swiftc -O -F "$fw" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks -parse-as-library -target "$arch-apple-macos13.0" Sources/Assistant.swift Sources/Home.swift Sources/VisualGuide.swift -o "$stage/ui-$arch"
+    xcrun swiftc -O -F "$fw" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks -parse-as-library -target "$arch-apple-macos13.0" Sources/Assistant.swift Sources/Home.swift Sources/VisualGuide.swift Sources/InterfaceStyle.swift -o "$stage/ui-$arch"
 done
 lipo -create "$stage/ui-arm64" "$stage/ui-x86_64" -output "$bin/TCSync"
 plist="$app/Contents/Info.plist"

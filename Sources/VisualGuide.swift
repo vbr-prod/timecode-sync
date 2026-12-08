@@ -26,38 +26,35 @@ struct VisualGuide: View {
 
     var body: some View {
         let step = steps[page]
-        VStack(spacing: 10) {
-            HStack {
-                Text(choice == .timecode ? "Afficher le timecode sur la FX30" : "Afficher la durée de la prise").font(.headline)
-                Spacer()
-                Text("Étape \(page + 1) sur \(steps.count)").foregroundStyle(.secondary)
-            }
-            HStack(spacing: 5) {
-                arrow("chevron.left", "Étape précédente", enabled: page > 0) { page -= 1 }
+        VStack(spacing: InterfaceStyle.spacing) {
+            ScreenHeader(title: choice == .timecode ? "Afficher le timecode sur la FX30" : "Afficher la durée de la prise",
+                         progress: "Étape \(page + 1) sur \(steps.count)")
+            HStack(spacing: InterfaceStyle.spacing) {
+                StepArrow(symbol: "chevron.left", label: "Étape précédente", visible: page > 0) { page -= 1 }
                 CameraIllustration(screen: step.image, highlightMenu: step.image == nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                arrow("chevron.right", "Étape suivante", enabled: page + 1 < steps.count) { page += 1 }
+                StepArrow(symbol: "chevron.right", label: "Étape suivante", visible: page + 1 < steps.count) { page += 1 }
             }
+            .padding(.vertical, InterfaceStyle.spacing)
+            .controlPanel()
             VStack(spacing: 7) {
-                Text(step.title).font(.title3.bold())
-                Text(step.instruction).multilineTextAlignment(.center)
-            }.padding(.horizontal, 16).frame(maxWidth: .infinity).frame(height: 76)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
-            HStack {
-                Spacer()
+                Text(step.title).font(InterfaceStyle.heading)
+                Text(step.instruction).font(.system(size: 13))
+                    .foregroundStyle(InterfaceStyle.muted).multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
+            .frame(height: 76)
+            .controlPanel()
+            ZStack(alignment: .trailing) {
+                Color.clear.accessibilityHidden(true)
                 ProgressView(value: Double(page + 1), total: Double(steps.count)).frame(width: 68)
-                Spacer()
+                    .frame(maxWidth: .infinity)
                 Button(page == steps.count - 1 ? "Terminer" : "Fermer", action: close)
+                    .buttonStyle(ConsoleButtonStyle())
             }.frame(height: 28)
-        }.padding(20).frame(width: 620, height: 430)
-    }
-
-    private func arrow(_ icon: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: 24)).frame(width: 64).frame(maxHeight: .infinity).contentShape(Rectangle())
-        }.buttonStyle(.plain).foregroundStyle(Color.accentColor)
-            .help(label).accessibilityLabel(label).disabled(!enabled).opacity(enabled ? 1 : 0)
-            .accessibilityHidden(!enabled)
+        }
+        .workspaceFrame()
     }
 }
 
@@ -90,12 +87,12 @@ struct CameraIllustration: View {
                         .frame(width: 294 * scale, height: 222 * scale)
                         .offset(x: 100 * scale, y: 126 * scale)
                 } else if highlightMenu {
-                    Capsule().strokeBorder(.blue, lineWidth: 3 * scale)
+                    Capsule().strokeBorder(InterfaceStyle.accent, lineWidth: 3 * scale)
                         .frame(width: 67 * scale, height: 35 * scale)
                         .offset(x: 326 * scale, y: 51 * scale)
                 }
             }.frame(width: 650 * scale, height: 404 * scale, alignment: .topLeading).clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(RoundedRectangle(cornerRadius: InterfaceStyle.controlRadius))
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
         }
     }

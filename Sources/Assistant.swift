@@ -67,18 +67,18 @@ struct Wizard: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Button("Accueil", action: home).disabled(outcome == .busy || access == .busy)
-                Text("Synchronisation du timecode").font(.headline)
-                Spacer()
-                Text("Étape \(page + 1) sur 3").foregroundStyle(.secondary)
-            }
-            HStack(spacing: 5) {
-                arrow("chevron.left", "Étape précédente", visible: page > 0) { move(page - 1) }
+        VStack(spacing: InterfaceStyle.spacing) {
+            ScreenHeader(title: "Synchronisation du timecode", progress: "Étape \(page + 1) sur 3",
+                         backTitle: "Accueil", back: home, backDisabled: outcome == .busy || access == .busy)
+            HStack(spacing: InterfaceStyle.spacing) {
+                StepArrow(symbol: "chevron.left", label: "Étape précédente", visible: page > 0,
+                          blocked: outcome == .busy || access == .busy) { move(page - 1) }
                 if page == 0 {
-                    Image(systemName: "cable.connector").font(.system(size: 60, weight: .light))
-                        .foregroundStyle(Color.accentColor).frame(maxWidth: .infinity).accessibilityHidden(true)
+                    Image(systemName: "cable.connector")
+                        .font(.system(size: 58, weight: .light))
+                        .foregroundStyle(InterfaceStyle.accent)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityHidden(true)
                 } else if page == 1 {
                     CameraIllustration(screen: "usb", screenExtension: "pdf")
                 } else {
@@ -86,72 +86,81 @@ struct Wizard: View {
                         VStack(spacing: 6) {
                             Text(context.date.formatted(.verbatim("\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits):\(second: .twoDigits)", locale: .current, timeZone: .current, calendar: .current)))
                                 .font(.system(size: 46, weight: .medium, design: .monospaced))
-                            Text("Heure locale du Mac").font(.caption).foregroundStyle(.secondary)
+                            Text("Heure locale du Mac").font(InterfaceStyle.caption).foregroundStyle(InterfaceStyle.muted)
                         }
                     }
                     .frame(maxWidth: .infinity)
                 }
-                arrow("chevron.right", "Étape suivante", visible: page < 2) { move(page + 1) }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
-            VStack(spacing: 7) {
-                Text(titles[page]).font(.title3.bold())
+                StepArrow(symbol: "chevron.right", label: "Étape suivante", visible: page < 2,
+                          blocked: outcome == .busy || access == .busy) { move(page + 1) }
+            }
+            .padding(.vertical, InterfaceStyle.spacing)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .controlPanel()
+            VStack(spacing: 6) {
+                Text(titles[page]).font(InterfaceStyle.heading)
                 switch page {
                 case 0:
                     Text("Allumez la caméra et branchez-la au Mac déverrouillé avec un câble USB de données.")
-                    Text("Si macOS affiche une demande de connexion, cliquez sur Autoriser.").foregroundStyle(.secondary)
+                    Text("Si macOS affiche une demande de connexion, cliquez sur Autoriser.").foregroundStyle(InterfaceStyle.muted)
                 case 1:
                     Text("Sur la FX30, sélectionnez « Pdv à distance » et validez avec la molette.")
                     switch access {
                     case .busy: ProgressView().controlSize(.small)
-                    case .verified: Label("Caméra connectée", systemImage: "checkmark.circle")
-                    case let .failure(message): Text(message).font(.callout)
-                    default: Text("Depuis le menu : Réglage → USB → Mode connex. USB.").foregroundStyle(.secondary)
+                    case .verified:
+                        Label("Caméra connectée", systemImage: "checkmark.circle")
+                            .foregroundStyle(InterfaceStyle.success)
+                    case let .failure(message):
+                        Text(message).foregroundStyle(InterfaceStyle.warning)
+                    default:
+                        Text("Depuis le menu : Réglage → USB → Mode connex. USB.").foregroundStyle(InterfaceStyle.muted)
                     }
                     if access != .busy {
                         Button("Vérifier l’accès USB") {
                             access = .busy
                             Task { access = await CameraJob.run(bundle: Bundle.main.bundleURL, checkOnly: true) }
                         }
+                        .buttonStyle(ConsoleButtonStyle())
                     }
                 default:
                     syncPanel
                     Button("Vérifier visuellement le timecode") { showingComparison = true }
+                        .buttonStyle(ConsoleButtonStyle())
                         .disabled(outcome == .busy)
                 }
-            }.multilineTextAlignment(.center).padding(.horizontal, 22)
-                .frame(maxWidth: .infinity).frame(minHeight: 116)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 13))
-            ProgressView(value: Double(page + 1), total: 3).frame(width: 68, height: 28)
-        }.padding(20).frame(width: 620, height: 430)
+            }
+            .font(.system(size: 13))
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 116)
+            .controlPanel()
+            ProgressView(value: Double(page + 1), total: 3).frame(width: 68, height: 22)
+        }
+        .workspaceFrame()
         .sheet(isPresented: $showingComparison) {
             MacTimecodeView(closeTitle: "Retour à la synchronisation") { showingComparison = false }
         }
-    }
-
-    func arrow(_ icon: String, _ label: String, visible: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: 22, weight: .medium)).frame(width: 64).frame(maxHeight: .infinity).contentShape(Rectangle())
-        }.buttonStyle(.plain).foregroundStyle(Color.accentColor).accessibilityLabel(label)
-            .help(label).disabled(!visible || outcome == .busy || access == .busy).opacity(visible ? 1 : 0)
-            .accessibilityHidden(!visible)
     }
 
     @ViewBuilder var syncPanel: some View {
         switch outcome {
         case .ready, .verified:
             Text("La vidéo conservera le timecode calé sur l’heure du Mac. Sur la caméra, vous verrez la durée de la prise.")
-            Button("Synchroniser le timecode", action: sync).buttonStyle(.borderedProminent).controlSize(.large)
+            Button("Synchroniser le timecode", action: sync).buttonStyle(ConsoleButtonStyle(kind: .primary))
         case .busy:
             ProgressView().controlSize(.small)
             Text("Synchronisation en cours… Gardez la caméra branchée.")
         case let .success(tc):
-            Label("Timecode confirmé par la FX30 · " + tc, systemImage: "checkmark.circle.fill").font(.headline)
-            Text("Réglages vérifiés · Durée, Preset et Free Run").foregroundStyle(.secondary)
-            Button("Synchroniser la caméra suivante", action: sync).buttonStyle(.borderedProminent)
+            Label("Timecode confirmé par la FX30 · " + tc, systemImage: "checkmark.circle.fill")
+                .font(InterfaceStyle.heading).foregroundStyle(InterfaceStyle.success)
+            Text("Réglages vérifiés · Durée, Preset et Free Run").foregroundStyle(InterfaceStyle.muted)
+            Button("Synchroniser la caméra suivante", action: sync).buttonStyle(ConsoleButtonStyle(kind: .primary))
         case let .failure(message):
-            Text("Synchronisation non confirmée").font(.headline)
+            Text("Synchronisation non confirmée").font(InterfaceStyle.heading).foregroundStyle(InterfaceStyle.warning)
             Text(message)
-            Button("Réessayer", action: sync).buttonStyle(.borderedProminent)
+            Button("Réessayer", action: sync).buttonStyle(ConsoleButtonStyle(kind: .primary))
         }
     }
 }
