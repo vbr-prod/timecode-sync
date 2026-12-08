@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum Screen { case home, sync, verify, freeRun }
+private enum Screen { case home, sync, verify, duration }
 
 struct HomeView: View {
     @State private var screen = Screen.home
@@ -12,7 +12,7 @@ struct HomeView: View {
                 row("Sync TC", "Régler la FX30 à l’heure du Mac", "arrow.triangle.2.circlepath", .sync)
                 Divider()
                 row("Afficher le TC sur la caméra", "Retrouver le réglage d’affichage de la FX30", "camera.viewfinder", .verify)
-                row("Activer Free Run", "Régler le compteur pour qu’il avance entre les prises", "timer", .freeRun)
+                row("Afficher la durée du rush", "Voir le temps écoulé depuis le début de la prise", "timer", .duration)
             }.padding(30).frame(width: 620, height: 430)
         case .sync: Wizard { screen = .home }
         case .verify:
@@ -22,7 +22,7 @@ struct HomeView: View {
                 Text("Revenez à l’écran de prise de vue. Pour retrouver la durée de la prise, choisissez Durée dans le même menu.")
                 Button("Accueil") { screen = .home }
             }.multilineTextAlignment(.center).padding(24).frame(width: 620, height: 430)
-        case .freeRun: Guide { screen = .home }
+        case .duration: Guide { screen = .home }
         }
     }
 
@@ -46,23 +46,24 @@ private struct Guide: View {
     @State private var page = 0
 
     var body: some View {
-        let headings = ["Ouvrir TC/UB", "Choisir Preset", "Activer Free Run", "Vérifier le compteur"]
+        let steps = [
+            ("Ouvrir les options d’affichage", "Appuyez sur MENU et ouvrez Réglage → Option affichage."),
+            ("Choisir Durée", "Ouvrez Régl. d’aff. TC/UB et sélectionnez Durée."),
+            ("Revenir à la prise de vue", "Pendant le prochain enregistrement, le compteur à l’écran indiquera le temps écoulé depuis le début du rush.")
+        ]
         VStack(spacing: 16) {
             HStack {
                 Button("Accueil", action: home)
                 Spacer()
-                Text("Étape \(page + 1) sur \(headings.count)").foregroundStyle(.secondary)
+                Text("Étape \(page + 1) sur \(steps.count)").foregroundStyle(.secondary)
             }
-            Text(headings[page]).font(.title.bold())
-            Text(["Sur la FX30 en mode film, ouvrez MENU → Prise de vue → TC/UB.",
-                      "Ouvrez Time Code Make et choisissez Preset pour utiliser la valeur donnée par TC Sync.",
-                      "Revenez à TC/UB, ouvrez Time Code Run et choisissez Free Run.",
-                      "Choisissez TC dans Régl. d’aff. TC/UB. Revenez en prise de vue et observez le compteur avancer même hors REC. Remettez ensuite l’affichage sur Durée."][page])
+            Text(steps[page].0).font(.title.bold())
+            Text(steps[page].1)
             Spacer()
             HStack {
                 if page > 0 { Button("Précédent") { page -= 1 } }
                 Spacer()
-                if page + 1 < headings.count { Button("Suivant") { page += 1 }.buttonStyle(.borderedProminent) }
+                if page + 1 < steps.count { Button("Suivant") { page += 1 }.buttonStyle(.borderedProminent) }
                 else { Button("Terminer", action: home).buttonStyle(.borderedProminent) }
             }
         }.multilineTextAlignment(.center).padding(24).frame(width: 620, height: 430)
