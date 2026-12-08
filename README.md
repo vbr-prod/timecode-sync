@@ -1,14 +1,17 @@
 # Timecode Sync
 
-Assistant macOS en français pour caler, une par une, des Sony FX30 sur l’heure locale du même Mac. Trois étapes pour brancher la caméra, choisir le mode USB et synchroniser le timecode. La dernière étape permet aussi de vérifier visuellement le compteur. L’accès USB commence au clic.
+Timecode Sync fonctionne sur **Windows 11 x64 et macOS 13 ou ultérieur**. L’application synchronise une Sony FX30 à la fois sur l’heure locale de l’ordinateur par USB.
 
-## Windows
+## Installer Timecode Sync
 
-La première version Windows x64 dispose de son propre [installateur et guide de construction](windows/README.md).
+| Votre ordinateur | Téléchargement officiel 0.5.2 | Installation |
+|---|---|---|
+| Windows 11 x64 (Intel ou AMD) | [Installateur Windows (.exe)](https://github.com/vbr-prod/timecode-sync/releases/download/v0.5.2/Timecode-Sync-0.5.2-Windows-x64-Setup.exe) · [SHA-256](https://github.com/vbr-prod/timecode-sync/releases/download/v0.5.2/Timecode-Sync-0.5.2-Windows-x64-Setup.exe.sha256) | Vérifier l’empreinte, lancer le programme et suivre l’assistant. |
+| macOS 13+ (Intel ou Apple Silicon) | [Archive macOS (.zip)](https://github.com/vbr-prod/timecode-sync/releases/download/v0.5.2/TC-Sync-0.5.2-macOS.zip) | Décompresser puis glisser l’application dans Applications. |
 
-## Installation macOS
+**Windows** — L’installateur 0.5.2 est distribué sans signature Authenticode. Si le PC bloque son exécution, transmettre le message exact et la [publication officielle](https://github.com/vbr-prod/timecode-sync/releases/tag/v0.5.2) à l’administrateur qui gère sa stratégie. La synchronisation USB sur un PC physique reste à valider. [Guide Windows](windows/README.md)
 
-Téléchargez le ZIP macOS depuis les [versions publiées](https://github.com/vbr-prod/timecode-sync/releases/latest), décompressez-le et placez l’application dans Applications. La version 0.5.2 est signée localement et sans notarisation Apple. Les archives de mise à jour sont signées avec la clé Sparkle du projet.
+**macOS** — La version 0.5.2 est signée localement et distribuée sans notarisation Apple. Les mises à jour sont signées avec la clé Sparkle du projet.
 
 ## Accueil
 
@@ -44,7 +47,7 @@ SONY_NOTICES="/chemin/notices.txt" \
 
 Le dossier dist contient l’application, son ZIP et son empreinte SHA-256. L’application embarque ses dépendances et fonctionne hors ligne. Une compilation locale utilise une signature ad hoc.
 
-## Distribution aux équipes par GitHub Releases
+## Distribution macOS par GitHub Releases
 
 Les versions publiques mémorisent le dépôt GitHub à la compilation. Sparkle vérifie les mises à jour environ une fois par jour lorsque l’application est ouverte. Le menu **Timecode Sync → Rechercher une mise à jour…** permet aussi un contrôle immédiat. Sparkle vérifie la signature de l’archive et propose son installation avec redémarrage. La synchronisation caméra fonctionne hors ligne.
 

@@ -1,6 +1,12 @@
 # Reprendre Timecode Sync
 
-Timecode Sync est une application macOS native qui règle une Sony FX30 à la fois sur l’heure locale du Mac. Commencer par le [README](README.md) pour le parcours utilisateur et par le [guide de développement](docs/developpement.md) pour construire, diagnostiquer ou publier.
+Timecode Sync est disponible pour Windows 11 x64 (Intel ou AMD) et macOS 13+ (Intel ou Apple Silicon).
+
+## Installer à partir du lien du dépôt
+
+Identifier le système et l’architecture du poste, puis consulter les fichiers de la [dernière release stable compatible](https://github.com/vbr-prod/timecode-sync/releases). Sur Windows x64, télécharger le fichier `Timecode-Sync-X.Y.Z-Windows-x64-Setup.exe` et vérifier son empreinte avec le fichier `.sha256` associé. Sur macOS, utiliser `TC-Sync-X.Y.Z-macOS.zip`. Les liens directs pour la 0.5.2 figurent en tête du [README](README.md). En cas de blocage par Windows, relever le message exact pour l’administrateur du poste.
+
+Pour développer ou publier, suivre le [guide Windows](windows/README.md) ou le [guide macOS](docs/developpement.md).
 
 ## Quand Valentin dit « mets à jour »
 
