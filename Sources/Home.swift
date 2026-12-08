@@ -26,7 +26,7 @@ struct HomeView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
             }.padding(24).frame(width: 620, height: 430)
-        case .duration: Guide { screen = .home }
+        case .duration: VisualGuide(choice: .duration) { screen = .home }
         }
     }
 
@@ -46,6 +46,7 @@ struct HomeView: View {
 }
 
 private struct CameraTCPath: View {
+    @State private var showingTutorial = false
     private let steps = [
         ("Appuyez sur", "MENU"),
         ("Ouvrez l’onglet", "Réglage"),
@@ -56,8 +57,14 @@ private struct CameraTCPath: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Label("Afficher le TC sur la FX30", systemImage: "camera.viewfinder")
-                .font(.headline)
+            HStack {
+                Label("Afficher le TC sur la FX30", systemImage: "camera.viewfinder").font(.headline)
+                Spacer()
+                Button { showingTutorial = true } label: { Label("Tuto visuel", systemImage: "photo.on.rectangle") }
+            }
+            .sheet(isPresented: $showingTutorial) {
+                VisualGuide(choice: .timecode) { showingTutorial = false }
+            }
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
                 ForEach(steps.indices, id: \.self) { i in
                     GridRow {
@@ -98,34 +105,5 @@ struct MacTimecodeView: View {
             Spacer()
             CameraTCPath()
         }.padding(24).frame(width: 620, height: 430)
-    }
-}
-
-private struct Guide: View {
-    let home: () -> Void
-    @State private var page = 0
-
-    var body: some View {
-        let steps = [
-            ("Ouvrir les options d’affichage", "Appuyez sur MENU et ouvrez Réglage → Option affichage."),
-            ("Choisir Durée", "Ouvrez Régl. d’aff. TC/UB et sélectionnez Durée."),
-            ("Revenir à la prise de vue", "Pendant le prochain enregistrement, le compteur à l’écran indiquera le temps écoulé depuis le début du rush.")
-        ]
-        VStack(spacing: 16) {
-            HStack {
-                Button("Accueil", action: home)
-                Spacer()
-                Text("Étape \(page + 1) sur \(steps.count)").foregroundStyle(.secondary)
-            }
-            Text(steps[page].0).font(.title.bold())
-            Text(steps[page].1)
-            Spacer()
-            HStack {
-                if page > 0 { Button("Précédent") { page -= 1 } }
-                Spacer()
-                if page + 1 < steps.count { Button("Suivant") { page += 1 }.buttonStyle(.borderedProminent) }
-                else { Button("Terminer", action: home).buttonStyle(.borderedProminent) }
-            }
-        }.multilineTextAlignment(.center).padding(24).frame(width: 620, height: 430)
     }
 }
