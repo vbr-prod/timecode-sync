@@ -4,7 +4,7 @@ Assistant macOS en français pour caler, une par une, des Sony FX30 sur l’heur
 
 ## Installation
 
-Téléchargez le ZIP macOS depuis les [versions publiées](https://github.com/vbr-prod/timecode-sync/releases/latest), décompressez-le et placez l’application dans Applications. La version 0.5.1 est signée localement et sans notarisation Apple. Les archives de mise à jour sont signées avec la clé Sparkle du projet.
+Téléchargez le ZIP macOS depuis les [versions publiées](https://github.com/vbr-prod/timecode-sync/releases/latest), décompressez-le et placez l’application dans Applications. La version 0.5.2 est signée localement et sans notarisation Apple. Les archives de mise à jour sont signées avec la clé Sparkle du projet.
 
 ## Accueil
 
@@ -53,10 +53,10 @@ Relier le projet au dépôt GitHub public via le remote Git **origin**. Le scrip
 Sur le Mac de publication, depuis ce projet, lancer par exemple :
 
 ```sh
-./scripts/prepare-release.sh 0.5.1
+./scripts/prepare-release.sh 0.5.2
 ```
 
-Le script construit et contrôle l’application universelle, signe la mise à jour et prépare trois pièces jointes dans `dist/v0.5.1/`. Créer une release GitHub **v0.5.1**, joindre **appcast.xml**, le **ZIP** et son **.sha256**, puis la publier comme dernière version stable. Incrémenter le numéro à chaque publication. La commande de préparation ne publie rien.
+Le script construit et contrôle l’application universelle, signe la mise à jour et prépare trois pièces jointes dans `dist/v0.5.2/`. Créer une release GitHub **v0.5.2**, joindre **appcast.xml**, le **ZIP** et son **.sha256**, puis la publier comme dernière version stable. Incrémenter le numéro à chaque publication. La commande de préparation ne publie rien.
 
 Le flux est une pièce jointe accessible via `releases/latest/download/appcast.xml`. Chaque archive conserve un lien vers son tag précis. GitHub Releases héberge les deux. La distribution utilise Sparkle 2.10.1, téléchargé et contrôlé à la première compilation. La clé de signature des mises à jour est conservée dans le trousseau du Mac de publication (compte Sparkle `fr.tcsync.mac`), la clé publique dans `Resources/update-public-key.txt`. Conserver cette identité lors d’un changement de Mac. Pour la distribution macOS avec Developer ID et notarisation, définir aussi `SIGN_IDENTITY` et `NOTARY_PROFILE` lors de la préparation.
 

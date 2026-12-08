@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export VERSION=${1:?Indiquez le numéro de version, par exemple 0.5.1}
+export VERSION=${1:?Indiquez le numéro de version, par exemple 0.5.2}
 repo=$(scripts/github-repository.sh)
 [[ -n "$repo" ]] || { echo "Reliez d’abord ce projet au futur dépôt GitHub public (origin)." >&2; exit 1; }
 sdk=$(scripts/sparkle.sh)
