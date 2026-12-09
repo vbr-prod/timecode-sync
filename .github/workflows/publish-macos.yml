@@ -1,0 +1,66 @@
+name: Publier la mise à jour macOS
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+concurrency: macos-stable-release
+
+jobs:
+  publish:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Vérifier le tag de publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          latest=$(gh release view --json tagName --jq .tagName)
+          python3 - "$latest" "$GITHUB_REF_NAME" <<'PY'
+          import sys
+          def version(tag):
+              return tuple(map(int, tag.removeprefix('v').split('.')))
+          if version(sys.argv[2]) <= version(sys.argv[1]):
+              sys.exit("Le tag doit être supérieur à la dernière version publique.")
+          PY
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Récupérer les dépendances Sony vérifiées
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://codeload.github.com/Amsterdam-Humanities-Labs/signlab_Sony-SDK-MACOS-API/tar.gz/ba5c2b008df5257abe083986d157a1ee04d327bd -o sdk.tgz
+          echo '8bf03a3072a567109d424b13f73a65c807f085529e12870bcf4af93eb2b6b2a1  sdk.tgz' | shasum -a 256 -c -
+          mkdir sdk
+          tar xzf sdk.tgz -C sdk --strip-components=1
+          curl -fsSL --retry 3 https://github.com/vbr-prod/timecode-sync/releases/download/v0.5.2/TC-Sync-0.5.2-macOS.zip -o runtime.zip
+          echo '934d5548e68e303342d005b0bab23f019211a4f0e69101e982a5586de84557d2  runtime.zip' | shasum -a 256 -c -
+          ditto -x -k runtime.zip runtime
+          echo "SONY_HEADERS=$PWD/sdk/simpleCli/app/CRSDK" >> "$GITHUB_ENV"
+          echo "SONY_RUNTIME=$PWD/runtime/TC Sync.app/Contents/Frameworks" >> "$GITHUB_ENV"
+          echo "SONY_NOTICES=$PWD/runtime/TC Sync.app/Contents/Resources/Third-party notices.txt" >> "$GITHUB_ENV"
+      - name: Construire et tester le paquet universel
+        run: |
+          ./scripts/build.sh
+          ./Tests/package-smoke.sh
+      - name: Signer et vérifier la mise à jour
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          : "${SPARKLE_PRIVATE_KEY:?Secret de signature Sparkle manquant}"
+          stage="dist/v$VERSION"
+          mkdir "$stage"
+          cp "dist/TC-Sync-$VERSION-macOS.zip"{,.sha256} "$stage/"
+          sdk=$(./scripts/sparkle.sh)
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$sdk/bin/generate_appcast" --ed-key-file - --maximum-deltas 0 --download-url-prefix "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/" "$stage"
+          unset SPARKLE_PRIVATE_KEY
+          swift scripts/verify-update.swift "$stage" "$VERSION"
+      - name: Publier le ZIP signé et le flux Sparkle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --generate-notes --title "Timecode Sync $VERSION pour macOS" "dist/v$VERSION/"*
