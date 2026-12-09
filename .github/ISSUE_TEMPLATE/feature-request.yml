@@ -1,0 +1,16 @@
+name: Suggérer une fonctionnalité
+description: Proposer une amélioration pour Timecode Sync.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Fonctionnalité proposée
+      description: Décris ce que tu aimerais pouvoir faire avec Timecode Sync.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexte
+      description: Dans quelle situation cette amélioration te servirait-elle ?

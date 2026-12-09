@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum Screen { case home, sync, clock, verify, duration }
+private enum Screen { case home, sync, clock, verify, duration, roadmap }
 
 struct HomeView: View {
     @State private var screen = Screen.home
@@ -25,11 +25,16 @@ struct HomeView: View {
                 }
                 .frame(maxWidth: 496)
                 Spacer(minLength: 0)
-                Image("InfluxProdLogo", bundle: .main)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 108)
-                    .accessibilityLabel(Text("/influxProd"))
+                ZStack(alignment: .trailing) {
+                    Image("InfluxProdLogo", bundle: .main)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 108)
+                        .accessibilityLabel(Text("/influxProd"))
+                        .frame(maxWidth: .infinity)
+                    Button("Feuille de route") { screen = .roadmap }
+                        .buttonStyle(ConsoleButtonStyle())
+                }
             }
             .padding(.top, 12)
             .frame(maxHeight: .infinity, alignment: .top)
@@ -38,6 +43,7 @@ struct HomeView: View {
         case .clock: MacTimecodeView { screen = .home }
         case .verify: VisualGuide(choice: .timecode) { screen = .home }
         case .duration: VisualGuide(choice: .duration) { screen = .home }
+        case .roadmap: RoadmapView { screen = .home }
         }
     }
 
