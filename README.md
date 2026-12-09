@@ -49,7 +49,7 @@ Le dossier dist contient l’application, son ZIP et son empreinte SHA-256. L’
 
 ## Distribution macOS par GitHub Releases
 
-Les versions publiques mémorisent le dépôt GitHub à la compilation. Sparkle vérifie les mises à jour environ une fois par jour lorsque l’application est ouverte. Le menu **Timecode Sync → Rechercher une mise à jour…** permet aussi un contrôle immédiat. Sparkle vérifie la signature de l’archive et propose son installation avec redémarrage. La synchronisation caméra fonctionne hors ligne.
+Les versions publiques mémorisent le dépôt GitHub à la compilation. À partir de la 0.5.3, Sparkle recherche une mise à jour à chaque lancement et la propose si elle est disponible. Si l’application reste ouverte, les vérifications continuent environ une fois par jour. Le menu **Timecode Sync → Rechercher une mise à jour…** permet aussi un contrôle immédiat. Sparkle vérifie la signature de l’archive et propose son installation avec redémarrage. La synchronisation caméra fonctionne hors ligne.
 
 ### Première distribution
 
