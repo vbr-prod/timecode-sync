@@ -37,7 +37,7 @@ put CFBundleName 'Timecode Sync'
 put CFBundleDisplayName 'Timecode Sync'
 put CFBundleIconFile AppIcon.icns
 put CFBundleExecutable TCSync
-put CFBundleIdentifier fr.tcsync.mac
+put CFBundleIdentifier fr.tcsync.mac.sparkle-rehearsal
 put CFBundlePackageType APPL
 put CFBundleShortVersionString "$version"
 put CFBundleVersion "$version"
@@ -45,13 +45,12 @@ put LSMinimumSystemVersion "$MACOSX_DEPLOYMENT_TARGET"
 put CFBundleDevelopmentRegion fr
 put NSCameraUsageDescription 'Timecode Sync accède à votre FX30 pour régler son timecode.'
 put SUPublicEDKey "$(cat Resources/update-public-key.txt)"
-plutil -insert SUEnableAutomaticChecks -bool true "$plist"
+plutil -insert SUEnableAutomaticChecks -bool false "$plist"
 plutil -insert SUScheduledCheckInterval -integer 86400 "$plist"
 plutil -insert SUAutomaticallyUpdate -bool false "$plist"
 plutil -insert SUVerifyUpdateBeforeExtraction -bool true "$plist"
-if [[ -n "$repository" ]]; then
-    put SUFeedURL "https://github.com/$repository/releases/latest/download/appcast.xml"
-fi
+put SUFeedURL 'http://localhost:8765/appcast.xml'
+plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$plist"
 identity=${SIGN_IDENTITY:--}
 sign() {
     if [[ "$identity" == "-" ]]; then
