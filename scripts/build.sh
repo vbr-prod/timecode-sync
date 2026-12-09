@@ -22,7 +22,9 @@ cp -L "$runtime/libCr_Core.dylib" "$fw/"
 cp -L "$runtime/CrAdapter/libCr_PTP_USB.dylib" "$runtime/CrAdapter/libusb-1.0.0.dylib" "$fw/CrAdapter/"
 ditto "$sparkle/Sparkle.framework" "$fw/Sparkle.framework"
 cp "$sparkle/LICENSE" "$res/Sparkle-LICENSE.txt"
-cp Resources/AppIcon.icns Resources/InfluxProdDark.png Resources/InfluxProdLight.png "$res/"
+cp Resources/AppIcon.icns "$res/"
+xcrun actool --compile "$res" --platform macosx --target-device mac \
+    --minimum-deployment-target "$MACOSX_DEPLOYMENT_TARGET" Resources/Brand.xcassets
 cp -R Resources/Tutorial "$res/"
 cp "$notices" "$res/Third-party notices.txt"
 xcrun clang++ -std=c++17 -O2 -arch arm64 -arch x86_64 -I"$headers" Sources/Camera.cpp -L"$fw" -lCr_Core -framework CoreFoundation -framework IOKit -Wl,-rpath,@executable_path/../Frameworks -o "$bin/tc-camera"
