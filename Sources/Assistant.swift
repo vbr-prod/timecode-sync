@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import IOKit
 import Sparkle
 
 enum Outcome: Equatable {
@@ -157,23 +158,46 @@ struct Wizard: View {
         }
     }
 
+    private static let hasAccessorySettings: Bool = {
+        var arm64: Int32 = 0
+        var size = MemoryLayout.size(ofValue: arm64)
+        guard sysctlbyname("hw.optional.arm64", &arm64, &size, nil, 0) == 0, arm64 == 1 else { return false }
+        let battery = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard battery != IO_OBJECT_NULL else { return false }
+        IOObjectRelease(battery)
+        return true
+    }()
+
+    @State private var showingUSBHelp = false
+
     private var usbSettingsButton: some View {
-        Button("Ouvrir les réglages USB") {
-            let settings = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security")!
-            if !NSWorkspace.shared.open(settings) {
-                NSWorkspace.shared.open(URL(string: "https://support.apple.com/fr-fr/102282")!)
+        Button(Self.hasAccessorySettings ? "Ouvrir les réglages Accessoires" : "Aide connexion USB") {
+            if Self.hasAccessorySettings {
+                let pane = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"
+                let anchor: String
+                if #available(macOS 26, *) { anchor = "Accessories" } else { anchor = "Security" }
+                if NSWorkspace.shared.open(URL(string: "\(pane)?\(anchor)")!) { return }
             }
+            showingUSBHelp = true
         }
         .buttonStyle(ConsoleButtonStyle())
-        .help("Confidentialité et sécurité → Accessoires")
+        .alert("Aide connexion USB", isPresented: $showingUSBHelp) {
+            Button("Fermer", role: .cancel) {}
+        } message: {
+            Text("Allumez la FX30, déverrouillez le Mac et rebranchez la caméra avec un câble USB de données. Si une demande apparaît, cliquez sur Autoriser. Sur la FX30, choisissez « Pdv à distance », puis vérifiez de nouveau l’accès USB.")
+        }
     }
 
     private var usbTroubleshooting: some View {
         VStack(spacing: 6) {
             Text("FX30 non détectée en USB").foregroundStyle(InterfaceStyle.warning)
-            Text("Mac déverrouillé, rebranchez la FX30 avec un câble de données et choisissez « Pdv à distance ». Si macOS affiche une demande, cliquez sur Autoriser.")
-            Text("Sur un Mac portable avec puce Apple, cherchez « Autoriser les accessoires à se connecter » dans Confidentialité et sécurité.")
-                .foregroundStyle(InterfaceStyle.muted)
+            if Self.hasAccessorySettings {
+                Text("Vous avez cliqué sur « Ne pas autoriser » ? Déverrouillez le Mac, débranchez puis rebranchez la FX30 et cliquez sur « Autoriser » si macOS le demande.")
+                if #unavailable(macOS 26) {
+                    Text("Dans Confidentialité et sécurité, descendez jusqu’à « Autoriser les accessoires à se connecter ».")
+                }
+            }
+            Text("Utilisez un câble de données, choisissez « Pdv à distance » sur la FX30, puis réessayez.")
         }
         .fixedSize(horizontal: false, vertical: true)
     }
