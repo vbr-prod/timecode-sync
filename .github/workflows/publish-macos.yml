@@ -5,7 +5,9 @@ on:
 
 permissions:
   contents: read
-concurrency: macos-release-rehearsal-0.5.4
+concurrency:
+  group: macos-release-rehearsal-0.5.4
+  cancel-in-progress: true
 
 env:
   VERSION: '0.5.4'
