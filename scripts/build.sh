@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 headers=${SONY_HEADERS:-../work/sony-sdk/simpleCli/app/CRSDK}
 runtime=${SONY_RUNTIME:-../work/tc-runtime}
 notices=${SONY_NOTICES:-../work/sony-sdk/NOTICE.md}
-version=${VERSION:-0.5.5}
+version=${VERSION:-0.5.6}
 repository=$(scripts/github-repository.sh)
 sparkle=$(scripts/sparkle.sh)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -35,8 +35,8 @@ lipo -create "$stage/ui-arm64" "$stage/ui-x86_64" -output "$bin/TCSync"
 plist="$app/Contents/Info.plist"
 plutil -create xml1 "$plist"
 put() { plutil -insert "$1" -string "$2" "$plist"; }
-put CFBundleName 'Timecode Sync'
-put CFBundleDisplayName 'Timecode Sync'
+put CFBundleName 'TC Sync'
+put CFBundleDisplayName 'TC Sync'
 put CFBundleIconFile AppIcon.icns
 put CFBundleExecutable TCSync
 put CFBundleIdentifier fr.tcsync.mac
@@ -44,6 +44,8 @@ put CFBundlePackageType APPL
 put CFBundleShortVersionString "$version"
 put CFBundleVersion "$version"
 put LSMinimumSystemVersion "$MACOSX_DEPLOYMENT_TARGET"
+put LSApplicationCategoryType public.app-category.utilities
+plutil -insert MDItemKeywords -json '["Timecode Sync","Timecode"]' "$plist"
 put CFBundleDevelopmentRegion fr
 put NSCameraUsageDescription 'Timecode Sync accède à votre FX30 pour régler son timecode.'
 put SUPublicEDKey "$(cat Resources/update-public-key.txt)"

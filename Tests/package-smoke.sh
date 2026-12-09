@@ -4,10 +4,15 @@ cd "$(dirname "$0")/.."
 headers=${SONY_HEADERS:-../work/sony-sdk/simpleCli/app/CRSDK}
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-version=${VERSION:-0.5.5}
+version=${VERSION:-0.5.6}
 (cd dist && shasum -c "TC-Sync-$version-macOS.zip.sha256")
 ditto -x -k "dist/TC-Sync-$version-macOS.zip" "$stage"
 app="$stage/TC Sync.app"
+plist="$app/Contents/Info.plist"
+app_name=$(basename "$app" .app)
+for key in CFBundleName CFBundleDisplayName; do
+    test "$(plutil -extract "$key" raw "$plist")" = "$app_name"
+done
 test -s "$app/Contents/Frameworks/Sparkle.framework/Sparkle"
 for asset in AppIcon.icns Assets.car; do
     test -s "$app/Contents/Resources/$asset"
