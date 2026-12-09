@@ -84,7 +84,20 @@ struct Wizard: View {
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(true)
                 } else if page == 1 {
-                    CameraIllustration(screen: "usb", screenExtension: "pdf")
+                    if access == .cameraNotDetected {
+                        VStack(spacing: 10) {
+                            Image(systemName: "video.slash")
+                                .font(.system(size: 36, weight: .light))
+                                .foregroundStyle(InterfaceStyle.muted)
+                                .accessibilityHidden(true)
+                            Text("La FX30 n’est pas détectée en USB.")
+                                .font(InterfaceStyle.heading)
+                            usbSettingsButton
+                        }
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        CameraIllustration(screen: "usb", screenExtension: "pdf")
+                    }
                 } else {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         VStack(spacing: 6) {
@@ -102,7 +115,7 @@ struct Wizard: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .controlPanel()
             VStack(spacing: 6) {
-                Text(titles[page]).font(InterfaceStyle.heading)
+                Text(page == 1 && access == .cameraNotDetected ? "Reconnecter la FX30" : titles[page]).font(InterfaceStyle.heading)
                 switch page {
                 case 0:
                     Text("Allumez la caméra et branchez-la au Mac déverrouillé avec un câble USB de données.")
@@ -117,7 +130,7 @@ struct Wizard: View {
                         Label("Caméra connectée", systemImage: "checkmark.circle")
                             .foregroundStyle(InterfaceStyle.success)
                     case .cameraNotDetected:
-                        usbTroubleshooting
+                        usbRecoveryInstructions
                     case let .failure(message):
                         Text(message).foregroundStyle(InterfaceStyle.warning)
                     default:
@@ -130,7 +143,7 @@ struct Wizard: View {
                                 Task { access = await CameraJob.run(bundle: Bundle.main.bundleURL, checkOnly: true) }
                             }
                             .buttonStyle(ConsoleButtonStyle())
-                            if access == .ready || access == .cameraNotDetected {
+                            if access == .ready {
                                 usbSettingsButton
                             }
                         }
@@ -188,11 +201,10 @@ struct Wizard: View {
         }
     }
 
-    private var usbTroubleshooting: some View {
+    private var usbRecoveryInstructions: some View {
         VStack(spacing: 6) {
-            Text("FX30 non détectée en USB").foregroundStyle(InterfaceStyle.warning)
             if Self.hasAccessorySettings {
-                Text("Vous avez cliqué sur « Ne pas autoriser » ? Déverrouillez le Mac, débranchez puis rebranchez la FX30 et cliquez sur « Autoriser » si macOS le demande.")
+                Text("Mac déverrouillé, débranchez puis rebranchez la FX30. Si macOS redemande votre accord, cliquez sur « Autoriser ».")
                 if #unavailable(macOS 26) {
                     Text("Dans Confidentialité et sécurité, descendez jusqu’à « Autoriser les accessoires à se connecter ».")
                 }
@@ -216,7 +228,8 @@ struct Wizard: View {
             Text("Réglages vérifiés · Durée, Preset et Free Run").foregroundStyle(InterfaceStyle.muted)
             Button("Synchroniser la caméra suivante", action: sync).buttonStyle(ConsoleButtonStyle(kind: .primary))
         case .cameraNotDetected:
-            usbTroubleshooting
+            Text("FX30 non détectée en USB").foregroundStyle(InterfaceStyle.warning)
+            usbRecoveryInstructions
             HStack(spacing: InterfaceStyle.spacing) {
                 Button("Réessayer", action: sync).buttonStyle(ConsoleButtonStyle(kind: .primary))
                 usbSettingsButton
