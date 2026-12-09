@@ -57,15 +57,9 @@ Relier le projet au dépôt GitHub public via le remote Git **origin**. Le scrip
 
 ### Préparer une nouvelle version
 
-Sur le Mac de publication, depuis ce projet, lancer par exemple :
+Depuis un Mac ayant accès en écriture au dépôt, pousser sur GitHub un tag de version `vX.Y.Z` qui désigne un commit de `main`. GitHub Actions construit et teste l’application universelle, signe la mise à jour avec le secret Sparkle du dépôt et publie le ZIP, son empreinte et le flux de mise à jour. Consulter la [procédure de publication et de test](docs/developpement.md#publier-une-version-et-tester-la-mise-à-jour).
 
-```sh
-./scripts/prepare-release.sh 0.5.2
-```
-
-Le script construit et contrôle l’application universelle, signe la mise à jour et prépare trois pièces jointes dans `dist/v0.5.2/`. Créer une release GitHub **v0.5.2**, joindre **appcast.xml**, le **ZIP** et son **.sha256**, puis la publier comme dernière version stable. Incrémenter le numéro à chaque publication. La commande de préparation ne publie rien.
-
-Le flux est une pièce jointe accessible via `releases/latest/download/appcast.xml`. Chaque archive conserve un lien vers son tag précis. GitHub Releases héberge les deux. La distribution utilise Sparkle 2.10.1, téléchargé et contrôlé à la première compilation. La clé de signature des mises à jour est conservée dans le trousseau du Mac de publication (compte Sparkle `fr.tcsync.mac`), la clé publique dans `Resources/update-public-key.txt`. Conserver cette identité lors d’un changement de Mac. Pour la distribution macOS avec Developer ID et notarisation, définir aussi `SIGN_IDENTITY` et `NOTARY_PROFILE` lors de la préparation.
+Les apps déjà installées lisent `releases/latest/download/appcast.xml` et vérifient la signature du ZIP avec leur clé publique embarquée. La préparation locale reste disponible avec `./scripts/prepare-release.sh X.Y.Z` sur le Mac qui possède la clé dans son trousseau (compte Sparkle `fr.tcsync.mac`). Pour une préparation locale avec Developer ID et notarisation, définir aussi `SIGN_IDENTITY` et `NOTARY_PROFILE`.
 
 Les sources du projet et le script de compilation peuvent être versionnés séparément du SDK. Les bibliothèques restent soumises aux conditions de distribution de Sony et des composants tiers. Les notices fournies à la compilation sont embarquées dans l’application.
 
