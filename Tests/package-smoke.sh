@@ -9,7 +9,9 @@ version=${VERSION:-0.5.3}
 ditto -x -k "dist/TC-Sync-$version-macOS.zip" "$stage"
 app="$stage/TC Sync.app"
 test -s "$app/Contents/Frameworks/Sparkle.framework/Sparkle"
-test -s "$app/Contents/Resources/AppIcon.icns"
+for asset in AppIcon.icns InfluxProdDark.png InfluxProdLight.png; do
+    test -s "$app/Contents/Resources/$asset"
+done
 for asset in FX30.jpg setup.png display.png tcub.png tc.png duration.png usb.pdf; do
     test -s "$app/Contents/Resources/Tutorial/$asset"
 done

@@ -1,9 +1,11 @@
+import AppKit
 import SwiftUI
 
 private enum Screen { case home, sync, clock, verify, duration }
 
 struct HomeView: View {
     @State private var screen = Screen.home
+    @Environment(\.colorScheme) private var colorScheme
     var body: some View {
         switch screen {
         case .home:
@@ -24,6 +26,8 @@ struct HomeView: View {
                     .controlPanel()
                 }
                 .frame(maxWidth: 496)
+                Spacer(minLength: 0)
+                brandLogo
             }
             .padding(.top, 12)
             .frame(maxHeight: .infinity, alignment: .top)
@@ -32,6 +36,19 @@ struct HomeView: View {
         case .clock: MacTimecodeView { screen = .home }
         case .verify: VisualGuide(choice: .timecode) { screen = .home }
         case .duration: VisualGuide(choice: .duration) { screen = .home }
+        }
+    }
+
+    @ViewBuilder
+    private var brandLogo: some View {
+        let name = colorScheme == .dark ? "InfluxProdLight" : "InfluxProdDark"
+        if let url = Bundle.main.url(forResource: name, withExtension: "png"),
+           let image = NSImage(contentsOf: url) {
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 108)
+                .accessibilityLabel(Text("/influxProd"))
         }
     }
 
