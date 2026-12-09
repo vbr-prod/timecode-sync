@@ -1,35 +1,23 @@
-name: Publier la mise à jour macOS
+name: Tester la mise à jour macOS 0.5.4
 on:
   push:
-    tags: ['v*.*.*']
+    branches: ['codex/macos-release-rehearsal-0.5.4-20261209']
 
 permissions:
-  contents: write
-concurrency: macos-stable-release
+  contents: read
+concurrency: macos-release-rehearsal-0.5.4
+
+env:
+  VERSION: '0.5.4'
 
 jobs:
-  publish:
+  rehearsal:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Vérifier le tag de publication
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git merge-base --is-ancestor HEAD origin/main
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          latest=$(gh release view --json tagName --jq .tagName)
-          python3 - "$latest" "$GITHUB_REF_NAME" <<'PY'
-          import sys
-          def version(tag):
-              return tuple(map(int, tag.removeprefix('v').split('.')))
-          if version(sys.argv[2]) <= version(sys.argv[1]):
-              sys.exit("Le tag doit être supérieur à la dernière version publique.")
-          PY
-          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - name: Récupérer les dépendances Sony vérifiées
         run: |
           cd "$RUNNER_TEMP"
@@ -56,11 +44,13 @@ jobs:
           mkdir "$stage"
           cp "dist/TC-Sync-$VERSION-macOS.zip"{,.sha256} "$stage/"
           sdk=$(./scripts/sparkle.sh)
-          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$sdk/bin/generate_appcast" --ed-key-file - --maximum-deltas 0 --download-url-prefix "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/" "$stage"
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$sdk/bin/generate_appcast" --ed-key-file - --maximum-deltas 0 --download-url-prefix "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/" "$stage"
           unset SPARKLE_PRIVATE_KEY
           swift scripts/verify-update.swift "$stage" "$VERSION"
-      - name: Publier le ZIP signé et le flux Sparkle
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --generate-notes --title "Timecode Sync $VERSION pour macOS" "dist/v$VERSION/"*
+      - name: Conserver le ZIP signé et le flux de test
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: timecode-sync-macos-0.5.4-rehearsal
+          path: dist/v0.5.4/
+          if-no-files-found: error
+          retention-days: 7
