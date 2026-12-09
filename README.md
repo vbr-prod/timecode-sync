@@ -4,14 +4,14 @@ Timecode Sync fonctionne sur **Windows 11 x64 et macOS 13 ou ultérieur**. L’a
 
 ## Installer Timecode Sync
 
-| Votre ordinateur | Téléchargement officiel 0.5.2 | Installation |
+| Votre ordinateur | Téléchargement officiel | Installation |
 |---|---|---|
 | Windows 11 x64 (Intel ou AMD) | [Installateur Windows (.exe)](https://github.com/vbr-prod/timecode-sync/releases/download/v0.5.2/Timecode-Sync-0.5.2-Windows-x64-Setup.exe) · [SHA-256](https://github.com/vbr-prod/timecode-sync/releases/download/v0.5.2/Timecode-Sync-0.5.2-Windows-x64-Setup.exe.sha256) | Vérifier l’empreinte, lancer le programme et suivre l’assistant. |
-| macOS 13+ (Intel ou Apple Silicon) | [Archive macOS (.zip)](https://github.com/vbr-prod/timecode-sync/releases/download/v0.5.2/TC-Sync-0.5.2-macOS.zip) | Décompresser puis glisser l’application dans Applications. |
+| macOS 13+ (Intel ou Apple Silicon) | [Dernière version macOS](https://github.com/vbr-prod/timecode-sync/releases/latest) | Télécharger l’archive macOS (.zip), la décompresser puis glisser l’application dans Applications. |
 
 **Windows** — L’installateur 0.5.2 est distribué sans signature Authenticode. Si le PC bloque son exécution, transmettre le message exact et la [publication officielle](https://github.com/vbr-prod/timecode-sync/releases/tag/v0.5.2) à l’administrateur qui gère sa stratégie. La synchronisation USB sur un PC physique reste à valider. [Guide Windows](windows/README.md)
 
-**macOS** — La version 0.5.2 est signée localement et distribuée sans notarisation Apple. Les mises à jour sont signées avec la clé Sparkle du projet.
+**macOS** — L’application est signée localement et distribuée sans notarisation Apple. Les mises à jour sont signées avec la clé Sparkle du projet.
 
 ## Accueil
 
@@ -25,7 +25,7 @@ Photo du boîtier fournie en référence via [Best Buy](https://multimedia.bbyca
 
 1. Brancher la FX30 sur le Mac avec un câble USB de données. Le boîtier doit accepter les connexions **Pdv à distance**. Si macOS affiche une demande d’accès à l’accessoire, cliquer sur **Autoriser**.
 2. Cliquer sur **Synchroniser le timecode**. Le logiciel applique les trois réglages nécessaires (affichage **Durée**, **Preset**, **Free Run**), vérifie leurs valeurs puis cale le compteur sur l’heure locale du Mac.
-3. Attendre la confirmation de la relecture. Le bouton **Vérifier l’accès USB** reste disponible pour un diagnostic en lecture seule.
+3. Attendre la confirmation de la relecture. Le bouton **Vérifier l’accès USB** reste disponible pour un diagnostic en lecture seule. Si la FX30 est introuvable, **Ouvrir les réglages USB** mène à **Confidentialité et sécurité** dans macOS.
 
 
 Chaque caméra continue ensuite sur sa propre horloge. La relecture porte sur le preset. Pour mesurer le décalage entre les images des caméras, enregistrer un clap visible par les deux et comparer les timecodes des images de contact. Pour une prise longue, répéter le contrôle à la fin.

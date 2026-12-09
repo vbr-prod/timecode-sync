@@ -39,7 +39,7 @@ Exécuter le module avec le paquet comme dossier de travail, comme le fait l’a
 (cd "dist/TC Sync.app" && Contents/MacOS/tc-camera --check-access)
 ```
 
-Succès en lecture seule : `TC_ACCESS_OK` et code de sortie 0. Une synchronisation réussie renvoie `TC_OK HH:MM:SS:00`. Un échec renvoie `TC_ERROR` et un message sur la sortie d’erreur. Le code 75 signale une connexion occupée ou impossible, le code 1 un autre échec et le code 2 des arguments invalides. Swift considère aussi comme un échec une réponse de succès mal formée.
+Succès en lecture seule : `TC_ACCESS_OK` et code de sortie 0. Une synchronisation réussie renvoie `TC_OK HH:MM:SS:00`. Un échec renvoie `TC_ERROR` et un message sur la sortie d’erreur. Si aucune FX30 en mode « Pdv à distance » n’est détectée sur le bus USB, le module ajoute `TC_USB_NOT_FOUND` sur une ligne séparée. Le code 75 signale une connexion occupée ou impossible, le code 1 un autre échec et le code 2 des arguments invalides. Swift considère aussi comme un échec une réponse de succès mal formée.
 
 ## Vérifier au bon niveau
 

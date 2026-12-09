@@ -3,7 +3,7 @@ import AppKit
 import Sparkle
 
 enum Outcome: Equatable {
-    case ready, busy, verified, success(String), failure(String)
+    case ready, busy, verified, success(String), cameraNotDetected, failure(String)
 }
 
 enum CameraJob {
@@ -14,6 +14,9 @@ enum CameraJob {
             if time.range(of: #"^(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]:00$"#, options: .regularExpression) != nil {
                 return .success(time)
             }
+        }
+        if status != 0 && lines.contains("TC_USB_NOT_FOUND") {
+            return .cameraNotDetected
         }
         let message = lines.last(where: { $0.hasPrefix("TC_ERROR ") }).map { String($0.dropFirst(9)) }
         return .failure(message ?? "Impossible de confirmer le timecode. Rebranchez la caméra et réessayez.")
@@ -104,23 +107,32 @@ struct Wizard: View {
                     Text("Allumez la caméra et branchez-la au Mac déverrouillé avec un câble USB de données.")
                     Text("Si macOS affiche une demande de connexion, cliquez sur Autoriser.").foregroundStyle(InterfaceStyle.muted)
                 case 1:
-                    Text("Sur la FX30, sélectionnez « Pdv à distance » et validez avec la molette.")
+                    if access != .cameraNotDetected {
+                        Text("Sur la FX30, sélectionnez « Pdv à distance » et validez avec la molette.")
+                    }
                     switch access {
                     case .busy: ProgressView().controlSize(.small)
                     case .verified:
                         Label("Caméra connectée", systemImage: "checkmark.circle")
                             .foregroundStyle(InterfaceStyle.success)
+                    case .cameraNotDetected:
+                        usbTroubleshooting
                     case let .failure(message):
                         Text(message).foregroundStyle(InterfaceStyle.warning)
                     default:
                         Text("Depuis le menu : Réglage → USB → Mode connex. USB.").foregroundStyle(InterfaceStyle.muted)
                     }
                     if access != .busy {
-                        Button("Vérifier l’accès USB") {
-                            access = .busy
-                            Task { access = await CameraJob.run(bundle: Bundle.main.bundleURL, checkOnly: true) }
+                        HStack(spacing: InterfaceStyle.spacing) {
+                            Button("Vérifier l’accès USB") {
+                                access = .busy
+                                Task { access = await CameraJob.run(bundle: Bundle.main.bundleURL, checkOnly: true) }
+                            }
+                            .buttonStyle(ConsoleButtonStyle())
+                            if access == .ready || access == .cameraNotDetected {
+                                usbSettingsButton
+                            }
                         }
-                        .buttonStyle(ConsoleButtonStyle())
                     }
                 default:
                     syncPanel
@@ -136,12 +148,34 @@ struct Wizard: View {
             .frame(maxWidth: .infinity)
             .frame(minHeight: 116)
             .controlPanel()
+            .layoutPriority(1)
             ProgressView(value: Double(page + 1), total: 3).frame(width: 68, height: 22)
         }
         .workspaceFrame()
         .sheet(isPresented: $showingComparison) {
             MacTimecodeView(closeTitle: "Retour à la synchronisation") { showingComparison = false }
         }
+    }
+
+    private var usbSettingsButton: some View {
+        Button("Ouvrir les réglages USB") {
+            let settings = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security")!
+            if !NSWorkspace.shared.open(settings) {
+                NSWorkspace.shared.open(URL(string: "https://support.apple.com/fr-fr/102282")!)
+            }
+        }
+        .buttonStyle(ConsoleButtonStyle())
+        .help("Confidentialité et sécurité → Accessoires")
+    }
+
+    private var usbTroubleshooting: some View {
+        VStack(spacing: 6) {
+            Text("FX30 non détectée en USB").foregroundStyle(InterfaceStyle.warning)
+            Text("Mac déverrouillé, rebranchez la FX30 avec un câble de données et choisissez « Pdv à distance ». Si macOS affiche une demande, cliquez sur Autoriser.")
+            Text("Sur un Mac portable avec puce Apple, cherchez « Autoriser les accessoires à se connecter » dans Confidentialité et sécurité.")
+                .foregroundStyle(InterfaceStyle.muted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder var syncPanel: some View {
@@ -157,6 +191,12 @@ struct Wizard: View {
                 .font(InterfaceStyle.heading).foregroundStyle(InterfaceStyle.success)
             Text("Réglages vérifiés · Durée, Preset et Free Run").foregroundStyle(InterfaceStyle.muted)
             Button("Synchroniser la caméra suivante", action: sync).buttonStyle(ConsoleButtonStyle(kind: .primary))
+        case .cameraNotDetected:
+            usbTroubleshooting
+            HStack(spacing: InterfaceStyle.spacing) {
+                Button("Réessayer", action: sync).buttonStyle(ConsoleButtonStyle(kind: .primary))
+                usbSettingsButton
+            }
         case let .failure(message):
             Text("Synchronisation non confirmée").font(InterfaceStyle.heading).foregroundStyle(InterfaceStyle.warning)
             Text(message)

@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 headers=${SONY_HEADERS:-../work/sony-sdk/simpleCli/app/CRSDK}
 runtime=${SONY_RUNTIME:-../work/tc-runtime}
 notices=${SONY_NOTICES:-../work/sony-sdk/NOTICE.md}
-version=${VERSION:-0.5.2}
+version=${VERSION:-0.5.3}
 repository=$(scripts/github-repository.sh)
 sparkle=$(scripts/sparkle.sh)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]

@@ -4,7 +4,7 @@ Timecode Sync est disponible pour Windows 11 x64 (Intel ou AMD) et macOS 13+ (In
 
 ## Installer à partir du lien du dépôt
 
-Identifier le système et l’architecture du poste, puis consulter les fichiers de la [dernière release stable compatible](https://github.com/vbr-prod/timecode-sync/releases). Sur Windows x64, télécharger le fichier `Timecode-Sync-X.Y.Z-Windows-x64-Setup.exe` et vérifier son empreinte avec le fichier `.sha256` associé. Sur macOS, utiliser `TC-Sync-X.Y.Z-macOS.zip`. Les liens directs pour la 0.5.2 figurent en tête du [README](README.md). En cas de blocage par Windows, relever le message exact pour l’administrateur du poste.
+Identifier le système et l’architecture du poste, puis consulter les fichiers de la [dernière release stable compatible](https://github.com/vbr-prod/timecode-sync/releases). Sur Windows x64, télécharger le fichier `Timecode-Sync-X.Y.Z-Windows-x64-Setup.exe` et vérifier son empreinte avec le fichier `.sha256` associé. Sur macOS, utiliser `TC-Sync-X.Y.Z-macOS.zip`. Les liens directs pour chaque système figurent en tête du [README](README.md). En cas de blocage par Windows, relever le message exact pour l’administrateur du poste.
 
 Pour développer ou publier, suivre le [guide Windows](windows/README.md) ou le [guide macOS](docs/developpement.md).
 

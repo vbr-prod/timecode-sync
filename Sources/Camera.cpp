@@ -15,6 +15,8 @@
 using namespace SCRSDK;
 using namespace std::chrono_literals;
 
+struct CameraNotDetected : std::runtime_error { using std::runtime_error::runtime_error; };
+
 // Limit discovery to the requested USB product before starting Sony's SDK.
 static std::string usbSerial() {
     auto match = IOServiceMatching("IOUSBHostDevice");
@@ -40,7 +42,7 @@ static std::string usbSerial() {
         IOObjectRelease(device);
     }
     IOObjectRelease(iter);
-    if (!count) throw std::runtime_error("Déverrouillez le Mac et rebranchez la FX30 avec un câble de données. Si macOS affiche une demande USB, cliquez sur Autoriser. Choisissez Pdv à distance.");
+    if (!count) throw CameraNotDetected("FX30 non détectée en USB. Déverrouillez le Mac, rebranchez la FX30 avec un câble de données et choisissez Pdv à distance.");
     if (count > 1) throw std::runtime_error("Branchez une seule FX30 à la fois.");
     if (!serial[0]) throw std::runtime_error("Identification USB impossible. Rebranchez la FX30 et vérifiez le mode Pdv à distance.");
     return serial;
@@ -156,6 +158,7 @@ int main(int argc, char** argv) {
     while (job.wait_for(2ms)!=std::future_status::ready)
         CFRunLoopRunInMode(kCFRunLoopDefaultMode,0.04,true);
     try { auto tc=job.get(); std::printf("%s%s\n",checkOnly ? "" : "TC_OK ",tc.c_str()); return 0; }
+    catch (const CameraNotDetected& e) { std::fprintf(stderr,"TC_USB_NOT_FOUND\nTC_ERROR %s\n",e.what()); return 1; }
     catch (const ConnectionBusy& e) { std::fprintf(stderr,"TC_ERROR %s\n",e.what()); return 75; }
     catch (const std::exception& e) { std::fprintf(stderr,"TC_ERROR %s\n",e.what()); return 1; }
 }
