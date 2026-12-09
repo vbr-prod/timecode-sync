@@ -21,6 +21,14 @@ Le bouton **Guide illustré** à droite du chemin de menu ouvre les étapes illu
 
 Photo du boîtier fournie en référence via [Best Buy](https://multimedia.bbycastatic.ca/multimedia/products/1500x1500/193/19323/19323764_1.jpg). Captures de menus réalisées sur la FX30 du projet.
 
+## Feuille de route
+
+Sur Mac, **Feuille de route** ouvre les fonctionnalités en développement, prévues et les idées à étudier. Les fiches proviennent des issues GitHub ouvertes avec le label `enhancement`. Le compteur affiche les réactions 👍. Clique sur une fiche pour la commenter ou voter sur GitHub. [Voir les idées ouvertes](https://github.com/vbr-prod/timecode-sync/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement)
+
+Le bouton **Suggérer une fonctionnalité** ouvre un formulaire GitHub et applique automatiquement le label `enhancement` aux nouvelles idées. [Proposer une idée](https://github.com/vbr-prod/timecode-sync/issues/new?template=feature-request.yml)
+
+Créer les labels `roadmap:planned` et `roadmap:in-progress` une fois dans les [labels du dépôt](https://github.com/vbr-prod/timecode-sync/labels). Ajouter `roadmap:planned` quand une idée est retenue, puis le remplacer par `roadmap:in-progress` quand le développement démarre. Fermer l’issue lorsqu’elle est livrée.
+
 ## Synchronisation
 
 1. Brancher la FX30 sur le Mac avec un câble USB de données. Le boîtier doit accepter les connexions **Pdv à distance**. Si macOS affiche une demande d’accès à l’accessoire, cliquer sur **Autoriser**.
